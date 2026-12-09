@@ -1,0 +1,192 @@
+export interface User {
+  id: number
+  email: string
+  full_name: string
+  role: string
+}
+
+export interface TokenResponse {
+  access_token: string
+  user: User
+}
+
+export interface Rep {
+  id: number
+  name: string
+  role: string
+  is_on_call: boolean
+}
+
+export interface Contact {
+  id: number
+  first_name: string
+  last_name: string
+  full_name: string
+  email: string | null
+  phone: string | null
+  address: string | null
+  city: string | null
+  state: string | null
+  zip_code: string | null
+  unsubscribed_at: string | null
+}
+
+export interface Activity {
+  id: number
+  type: string
+  body: string
+  created_at: string
+}
+
+export interface Lead {
+  id: number
+  source: string
+  message: string
+  service_type: string | null
+  urgency: string | null
+  is_emergency: boolean
+  availability_note: string | null
+  status: string
+  first_response_at: string | null
+  appointment_at: string | null
+  estimate_amount: string | null
+  estimate_sent_at: string | null
+  completed_at: string | null
+  created_at: string
+  qualification_source: string | null
+  in_service_area: boolean | null
+  emergency_alerted_at: string | null
+  acknowledged_at: string | null
+  acknowledged_by: string | null
+  escalated_at: string | null
+  crm_sync_status: string | null
+  crm_synced_at: string | null
+  contact: Contact
+  assigned_rep: Rep | null
+}
+
+export interface SentEmail {
+  id: number
+  kind: string
+  to_email: string
+  subject: string
+  body_text: string
+  status: string
+  provider: string | null
+  error: string | null
+  created_at: string
+  sent_at: string | null
+}
+
+export interface AppointmentItem {
+  id: number
+  starts_at: string
+  ends_at: string
+  status: string
+  calendar_provider: string | null
+  calendar_event_url: string | null
+  reminder_24h_sent_at: string | null
+  reminder_2h_sent_at: string | null
+}
+
+export interface LeadDetail extends Lead {
+  booking_url: string
+  crm_deal_id: string | null
+  crm_url: string | null
+  crm_sync_error: string | null
+  crm_sync_attempts: number
+  customer_replied_at: string | null
+  next_followup: { label: string; due_at: string } | null
+  activities: Activity[]
+  emails: SentEmail[]
+  appointments: AppointmentItem[]
+}
+
+export interface BookingInfo {
+  first_name: string
+  company_name: string
+  timezone: string
+  slot_minutes: number
+  appointment: { starts_at: string; ends_at: string } | null
+}
+
+export interface SlotsResponse {
+  timezone: string
+  days: { date: string; slots: string[] }[]
+}
+
+export interface IntakeResult {
+  lead: LeadDetail
+  contact_was_existing: boolean
+}
+
+export interface DemoLeadOptions {
+  emergency?: boolean
+  no_email?: boolean
+  returning_customer?: boolean
+}
+
+export interface LeadPage {
+  items: Lead[]
+  total: number
+  limit: number
+  offset: number
+}
+
+export interface Campaign {
+  id: number
+  key: string
+  season: string
+  name: string
+  status: string
+  sent_count: number
+  remaining: number
+  created_by: string | null
+  created_at: string
+  completed_at: string | null
+}
+
+export interface CampaignPreview {
+  season: string
+  name: string
+  eligible: number
+  already_started: boolean
+}
+
+export interface FollowupRun {
+  nurture: number
+  estimate_followup: number
+  review_request: number
+  campaign: number
+}
+
+export interface UnsubscribeInfo {
+  first_name: string
+  company_name: string
+  unsubscribed: boolean
+}
+
+export interface CrmStatus {
+  provider: string
+  connected: boolean
+  synced: number
+  failed: number
+  pending: number
+}
+
+export interface Summary {
+  period_days: number
+  total_leads: number
+  new_leads: number
+  emergency_leads: number
+  unacknowledged_emergencies: number
+  booked_appointments: number
+  conversion_rate: number
+  open_estimates: number
+  open_estimates_value: string
+  median_first_response_seconds: number | null
+  callback_list: number
+  by_source: Record<string, number>
+  by_status: Record<string, number>
+  weekly: { week_start: string; leads: number; booked: number }[]
+}

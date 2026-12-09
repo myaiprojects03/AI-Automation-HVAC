@@ -1,0 +1,54 @@
+import asyncio
+import logging
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+
+from app import jobs, models  # noqa: F401  (models registers tables on Base.metadata)
+from app.config import settings
+from app.routers import auth, campaigns, crm, dashboard, leads, public
+
+log = logging.getLogger(__name__)
+
+
+async def _escalation_loop() -> None:
+    """In inline mode there is no ARQ worker, so run the timed jobs (escalations, reminders) here."""
+    while True:
+        await asyncio.sleep(30)
+        try:
+            await asyncio.to_thread(jobs.periodic)
+        except Exception:  # noqa: BLE001
+            log.exception("Periodic job failed")
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    # Schema is managed by Alembic: run `alembic upgrade head` before starting.
+    task = asyncio.create_task(_escalation_loop()) if settings.queue_mode == "inline" and settings.inline_periodic else None
+    yield
+    if task:
+        task.cancel()
+
+
+app = FastAPI(title="HVAC Lead Automation API", version="0.2.0", lifespan=lifespan)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.cors_origins,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+app.include_router(auth.router)
+app.include_router(leads.router)
+app.include_router(dashboard.router)
+app.include_router(crm.router)
+app.include_router(campaigns.router)
+app.include_router(public.router)
+app.include_router(public.unsub)
+
+
+@app.get("/health", tags=["meta"])
+def health():
+    return {"status": "ok", "company": settings.company_name}
