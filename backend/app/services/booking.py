@@ -11,6 +11,7 @@ from app import emailtemplates
 from app.config import settings
 from app.db import utcnow
 from app.models import Activity, Appointment, Lead
+from app.services import app_settings
 from app.services.calendar import CalendarProvider, get_calendar
 from app.services.emailing import send_lead_email
 
@@ -40,9 +41,10 @@ class Slot:
     end: datetime  # UTC
 
 
-def candidate_slots(now: datetime | None = None) -> list[Slot]:
+def candidate_slots(now: datetime | None = None, hours: app_settings.BusinessHours | None = None) -> list[Slot]:
     """Every slot inside business hours for the booking window, ignoring what's already booked."""
     now = now or utcnow()
+    hours = hours or app_settings.business_hours()
     tz = local_tz()
     earliest = now + timedelta(hours=settings.booking_min_notice_hours)
     today = now.astimezone(tz).date()
@@ -51,10 +53,10 @@ def candidate_slots(now: datetime | None = None) -> list[Slot]:
     slots: list[Slot] = []
     for offset in range(settings.booking_days_ahead + 1):
         day = today + timedelta(days=offset)
-        if day.weekday() not in settings.business_days:
+        if day.weekday() not in hours.days:
             continue
-        cursor = datetime.combine(day, time(settings.business_open_hour), tzinfo=tz)
-        close = datetime.combine(day, time(settings.business_close_hour), tzinfo=tz)
+        cursor = datetime.combine(day, time(hours.open_hour), tzinfo=tz)
+        close = datetime.combine(day, time(hours.close_hour), tzinfo=tz)
         while cursor + length <= close:
             start = cursor.astimezone(ZoneInfo("UTC"))
             if start >= earliest:
@@ -64,7 +66,7 @@ def candidate_slots(now: datetime | None = None) -> list[Slot]:
 
 
 def available_slots(db: Session, now: datetime | None = None, exclude_appointment_id: int | None = None) -> list[Slot]:
-    slots = candidate_slots(now)
+    slots = candidate_slots(now, app_settings.business_hours(db))
     if not slots:
         return []
     booked = db.scalars(

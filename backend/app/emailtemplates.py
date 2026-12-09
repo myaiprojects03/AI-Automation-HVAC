@@ -34,19 +34,22 @@ def lead_url(lead: Lead) -> str:
     return f"{settings.public_base_url.rstrip('/')}/leads/{lead.id}"
 
 
-def instant_reply(lead: Lead, urgent: bool) -> Outgoing:
+def instant_reply(lead: Lead, urgent: bool, template: dict[str, str] | None = None) -> Outgoing:
+    """`template` holds the office-editable wording (see services/app_settings.py); the booking link and the
+    safety note are not editable."""
+    from app.services import app_settings
+
+    template = template or app_settings.reply_template()
     first = lead.contact.first_name
     link = booking_url(lead)
-    lines = [f"Hi {first}, thanks for contacting {settings.company_name}. We've received your request."]
+    lines = [app_settings.fill(template["greeting"], first)]
     if urgent:
-        lines.append(
-            "Your message looks urgent, so we've alerted our on-call technician and someone will call you shortly."
-        )
+        lines.append(app_settings.fill(template["urgent"], first))
         lines.append(SAFETY_NOTE)
         lines.append("If you'd also like to pick a time, you can book one here:")
         subject = "We got your urgent request"
     else:
-        lines.append("You can pick a time that works for you here, and we'll confirm it by email:")
+        lines.append(app_settings.fill(template["normal"], first))
         subject = "Thanks for reaching out: pick a time for your visit"
     text = "\n\n".join(lines) + f"\n\n{link}\n\n{settings.company_name}"
     html = _wrap(subject, [escape(line) for line in lines], ("Book an appointment", link))

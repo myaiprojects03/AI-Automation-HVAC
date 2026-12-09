@@ -8,7 +8,7 @@ See [PLAN.md](PLAN.md) for the phase-by-phase plan and what is done.
 
 ## Status
 
-Phases 0 to 5 are done: foundation, speed to lead, booking, HubSpot sync, and follow-ups and campaigns.
+Phases 0 to 6 are done: foundation, speed to lead, booking, HubSpot sync, follow-ups and campaigns, and the finished dashboard (pipeline, open estimates, settings, error monitor, emergency banner, callback list).
 
 What works today:
 - A new inquiry (API call, or the dashboard's "Simulate" buttons) is matched to an existing contact by email or phone,
@@ -41,7 +41,12 @@ What works today:
   duplicates. A CRM outage never blocks the customer flow: failures are shown on the lead and retried
   automatically (2, 4, 8... minutes), and there are "Sync now" buttons on the lead page and the dashboard.
 
-Not built yet: CRM sync, follow-ups, seasonal campaigns, review requests. See PLAN.md.
+- Office pages: **Pipeline** (kanban by stage), **Estimates** (open estimates and what happens next), **Callbacks**
+  (phone-only leads, with an "I called them" button), **Errors** (failed emails, CRM syncs and pipeline runs, each with
+  a Retry button) and **Settings** (business hours, on-call schedule per weekday, instant-reply wording; only admins
+  can change them). A red banner on every page shows unacknowledged emergencies until someone presses Acknowledge.
+
+Not built yet: tests and docs for handover (Phase 7) and going live (Phase 8). See PLAN.md.
 
 ## Run it locally
 

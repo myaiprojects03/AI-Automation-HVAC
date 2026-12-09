@@ -145,3 +145,38 @@ ul.plain { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.4rem; 
 .confirmed { background: #f4fbf6; border-color: #bfe5cc; }
 button.danger { color: var(--danger); border-color: #f5c2c2; }
 .error-text { color: var(--danger); }
+
+/* ---- Phase 6 ---- */
+.topbar-left { display: flex; align-items: center; gap: 1.4rem; flex-wrap: wrap; }
+.nav { display: flex; gap: 0.2rem; flex-wrap: wrap; }
+.nav a { color: var(--muted); padding: 0.35rem 0.7rem; border-radius: 7px; font-size: 0.92rem; font-weight: 600; display: inline-flex; align-items: center; gap: 0.4rem; }
+.nav a:hover { background: #f1f4f9; text-decoration: none; }
+.nav a.active { color: var(--primary); background: #e8f0fe; }
+.badge { background: var(--danger); color: #fff; border-radius: 999px; font-size: 0.72rem; padding: 0 0.42rem; line-height: 1.35; }
+.badge.soft { background: #667085; }
+
+.emergency-banner { background: #fff0f0; border-bottom: 2px solid #e57373; padding: 0.55rem 1.25rem; display: grid; gap: 0.4rem; }
+.emergency-banner .row { flex-wrap: wrap; }
+.emergency-banner strong { color: var(--danger); }
+
+.board { display: flex; gap: 0.8rem; overflow-x: auto; padding-bottom: 0.8rem; align-items: flex-start; }
+.kcol { flex: 0 0 245px; background: #eaeef4; border-radius: 10px; padding: 0.7rem; }
+.kcol header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.3rem; }
+.kcol h2 { margin: 0; font-size: 0.9rem; }
+.kcards { display: grid; gap: 0.5rem; margin-top: 0.5rem; }
+.kcard { display: grid; gap: 0.15rem; background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 0.55rem 0.65rem; color: var(--text); }
+.kcard:hover { border-color: var(--primary); text-decoration: none; }
+.kcard.emergency { border-left: 4px solid var(--danger); }
+
+.pill.tone-ok { background: #e3f6ea; color: #17703c; }
+.pill.tone-warn { background: #fff1e0; color: #b45309; }
+.pill.tone-stopped { background: #eceff4; color: #475467; }
+tr.row-danger td { background: #fff8f8; }
+
+.days-pick { margin: 0.8rem 0; gap: 1rem; }
+.oncall-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 0.8rem; margin: 0.8rem 0 1rem; }
+.oncall-grid label, .reply-edit label { display: grid; gap: 0.3rem; font-size: 0.88rem; font-weight: 600; }
+.reply-edit { display: grid; gap: 0.8rem; margin-bottom: 0.8rem; }
+textarea { font: inherit; padding: 0.45rem 0.6rem; border: 1px solid var(--border); border-radius: 7px; resize: vertical; width: 100%; }
+h3 { font-size: 0.9rem; margin: 0.5rem 0 0; }
+input[type="checkbox"] { padding: 0; width: 1rem; height: 1rem; }

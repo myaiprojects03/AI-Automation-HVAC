@@ -176,13 +176,6 @@ export default function Dashboard() {
       {error && <div className="error" role="alert">{error}</div>}
       {notice && <div className="notice" role="status">{notice}</div>}
 
-      {summary && summary.unacknowledged_emergencies > 0 && (
-        <div className="error" role="alert">
-          {summary.unacknowledged_emergencies} emergency lead{summary.unacknowledged_emergencies === 1 ? '' : 's'} not
-          acknowledged yet. The manager is alerted after 5 minutes.
-        </div>
-      )}
-
       <section className="card">
         <div className="row between wrap">
           <div>

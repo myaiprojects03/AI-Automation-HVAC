@@ -152,6 +152,12 @@ def customer_replied(lead_id: int, background: BackgroundTasks, db: Session = De
     return _action(db, background, lead_id, lead_actions.mark_replied, user.full_name)
 
 
+@router.post("/leads/{lead_id}/called", response_model=LeadDetail)
+def customer_called(lead_id: int, background: BackgroundTasks, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    """Staff log a phone call to the customer. Takes the lead off the callback list."""
+    return _action(db, background, lead_id, lead_actions.mark_called, user.full_name)
+
+
 @router.post("/leads/{lead_id}/crm-sync", response_model=LeadDetail)
 def sync_to_crm(lead_id: int, db: Session = Depends(get_db)):
     """Push this lead to the CRM right now (also the manual retry after a failed sync)."""

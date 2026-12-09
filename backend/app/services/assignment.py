@@ -1,14 +1,18 @@
 """Who gets the lead."""
+from datetime import datetime
+
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.models import Lead, Rep
+from app.services import app_settings
 
 OPEN_STATUSES = ("new", "contacted", "qualified", "booked", "estimate_sent")
 
 
-def on_call_rep(db: Session) -> Rep | None:
-    return db.scalars(select(Rep).where(Rep.is_on_call.is_(True)).order_by(Rep.id)).first()
+def on_call_rep(db: Session, now: datetime | None = None) -> Rep | None:
+    """Today's rep from the on-call schedule, else the default on-call person."""
+    return app_settings.scheduled_rep(db, now) or db.scalars(select(Rep).where(Rep.is_on_call.is_(True)).order_by(Rep.id)).first()
 
 
 def manager(db: Session) -> Rep | None:

@@ -18,7 +18,7 @@ from app.config import settings
 from app.db import utcnow
 from app.models import Activity, Lead
 from app.service_area import in_service_area
-from app.services import assignment
+from app.services import app_settings, assignment
 from app.services.emailing import send_lead_email
 from app.services.qualification import detect_emergency, qualify
 
@@ -42,7 +42,7 @@ def send_instant_reply(db: Session, lead: Lead) -> bool:
         return False
     # Cheap keyword check so an urgent message gets the right wording before the LLM runs.
     urgent = detect_emergency(lead.message)
-    row = send_lead_email(db, lead, "instant_reply", emailtemplates.instant_reply(lead, urgent))
+    row = send_lead_email(db, lead, "instant_reply", emailtemplates.instant_reply(lead, urgent, app_settings.reply_template(db)))
     if row.status != "sent":
         _log(db, lead, "note", f"Instant reply failed to send: {row.error}")
         db.commit()

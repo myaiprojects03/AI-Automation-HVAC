@@ -49,3 +49,16 @@ def mark_replied(db: Session, lead: Lead, by: str) -> Lead:
         db.add(Activity(lead_id=lead.id, type="note", body=f"Customer replied (logged by {by}). Automatic follow-ups stopped."))
         db.commit()
     return lead
+
+
+def mark_called(db: Session, lead: Lead, by: str) -> Lead:
+    """Staff phoned the customer. For a lead with no email this is the first response, so it leaves the callback list."""
+    if lead.status in ("won", "completed", "lost"):
+        raise ActionError(f"This lead is already {lead.status}")
+    if lead.first_response_at is None:
+        lead.first_response_at = utcnow()
+    if lead.status == "new":
+        lead.status = "contacted"
+    db.add(Activity(lead_id=lead.id, type="call", body=f"Called the customer (logged by {by})."))
+    db.commit()
+    return lead

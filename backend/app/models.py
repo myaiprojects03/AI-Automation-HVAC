@@ -109,6 +109,10 @@ class Lead(Base):
     # Phase 5: staff log that the customer answered (we have no inbound mailbox), which stops nurture emails
     customer_replied_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
 
+    # Phase 6: set when the pipeline job crashed for this lead (cleared when it later runs through).
+    # Feeds the error monitor.
+    pipeline_error: Mapped[str | None] = mapped_column(Text, nullable=True)
+
     # Phase 4: CRM sync state (the deal id lives in crm_deal_id above)
     crm_sync_status: Mapped[str | None] = mapped_column(String(10), nullable=True)  # ok | failed
     crm_synced_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
@@ -216,3 +220,15 @@ class Campaign(Base):
     created_by: Mapped[str | None] = mapped_column(String(120), nullable=True)
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
     completed_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
+
+
+class AppSetting(Base):
+    """Settings the office can change from the dashboard (business hours, on-call schedule, reply text).
+    One row per setting, value stored as JSON text. A missing row means "use the default"."""
+
+    __tablename__ = "app_settings"
+
+    key: Mapped[str] = mapped_column(String(40), primary_key=True)
+    value: Mapped[str] = mapped_column(Text)
+    updated_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
+    updated_by: Mapped[str | None] = mapped_column(String(120), nullable=True)

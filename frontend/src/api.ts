@@ -1,4 +1,4 @@
-import type { BookingInfo, Campaign, CampaignPreview, CrmStatus, FollowupRun, UnsubscribeInfo, DemoLeadOptions, IntakeResult, LeadDetail, LeadPage, SlotsResponse, Summary, TokenResponse } from './types'
+import type { AppSettings, Board, BookingInfo, BusinessHours, CallbackRow, ErrorReport, EmergencyRow, EstimateList, OnCall, ReplyTemplate, Campaign, CampaignPreview, CrmStatus, FollowupRun, UnsubscribeInfo, DemoLeadOptions, IntakeResult, LeadDetail, LeadPage, SlotsResponse, Summary, TokenResponse } from './types'
 
 const TOKEN_KEY = 'hvac_token'
 
@@ -61,6 +61,7 @@ export const api = {
   estimateSent: (id: number, amount: number) =>
     request<LeadDetail>(`/api/leads/${id}/estimate`, { method: 'POST', body: JSON.stringify({ amount }) }),
   jobCompleted: (id: number) => request<LeadDetail>(`/api/leads/${id}/complete`, { method: 'POST' }),
+  customerCalled: (id: number) => request<LeadDetail>(`/api/leads/${id}/called`, { method: 'POST' }),
   customerReplied: (id: number) => request<LeadDetail>(`/api/leads/${id}/replied`, { method: 'POST' }),
   campaigns: () => request<Campaign[]>('/api/campaigns'),
   campaignPreview: (season: string) => request<CampaignPreview>(`/api/campaigns/preview?season=${season}`),
@@ -80,4 +81,15 @@ export const api = {
     request<BookingInfo>(`/api/public/booking/${token}/book`, { method: 'POST', body: JSON.stringify({ starts_at }) }),
   cancelBooking: (token: string) => request<BookingInfo>(`/api/public/booking/${token}/cancel`, { method: 'POST' }),
   processNew: () => request<{ processed: number }>('/api/leads/process-new', { method: 'POST' }),
+  board: () => request<Board>('/api/pipeline'),
+  estimates: () => request<EstimateList>('/api/estimates'),
+  callbacks: () => request<CallbackRow[]>('/api/callbacks'),
+  emergencies: () => request<EmergencyRow[]>('/api/emergencies'),
+  errors: () => request<ErrorReport>('/api/errors'),
+  retryEmail: (id: number) => request<{ resolved: boolean; message: string }>(`/api/errors/emails/${id}/retry`, { method: 'POST' }),
+  retryStuckLead: (id: number) => request<{ resolved: boolean; message: string }>(`/api/errors/leads/${id}/process`, { method: 'POST' }),
+  settings: () => request<AppSettings>('/api/settings'),
+  saveBusinessHours: (b: BusinessHours) => request<AppSettings>('/api/settings/business-hours', { method: 'PUT', body: JSON.stringify(b) }),
+  saveReplyTemplate: (t: ReplyTemplate) => request<AppSettings>('/api/settings/reply-template', { method: 'PUT', body: JSON.stringify(t) }),
+  saveOnCall: (o: Pick<OnCall, 'default_rep_id' | 'schedule'>) => request<AppSettings>('/api/settings/on-call', { method: 'PUT', body: JSON.stringify(o) }),
 }

@@ -111,14 +111,15 @@ Legend: `[x]` done · `[~]` written but not verified · `[ ]` to do
 
 **Client sees:** follow-up, reminder, review and seasonal emails run on their own.
 
-## Phase 6: Dashboard completion
-- [ ] Pipeline (kanban) view by stage
-- [ ] Open estimates list with follow-up status
-- [ ] Settings page: on-call schedule, reply template, business hours
-- [ ] Error monitor: failed jobs, failed syncs, retry button
-- [ ] Emergency banner and callback list view
+## Phase 6: Dashboard completion: DONE
+- [x] Pipeline (kanban) page: every lead by stage (new, contacted, qualified, booked, estimate sent, won/completed, lost when there are any), emergencies first, estimate value per column, cards open the lead
+- [x] Open estimates page: oldest first, days open, follow-ups sent, what the automation does next (or why it stopped: customer replied, opted out, no email, all follow-ups used), "Customer replied" button
+- [x] Settings page (admins edit, everyone can look): business hours and working days that drive the booking page, on-call schedule (default person plus an override per weekday) that decides who gets emergency alerts, and the instant-reply wording with a live preview (the booking link and the gas/CO safety note cannot be edited away)
+- [x] Error monitor: emails that failed and were never sent, leads that did not reach HubSpot, and leads the pipeline crashed on; a Retry button for each (instant reply and emergency alert re-run the real pipeline step, others resend the stored message; opted-out customers are never re-sent marketing); items vanish once fixed; a red count on the nav
+- [x] Emergency banner on every page until someone presses Acknowledge; callback list page (phone-only leads, emergencies first) with an "I called them" button that logs the call
+- [x] 135 backend tests passing on SQLite and Postgres (31 new); live check in the browser: banner, acknowledge, callback list, settings save, error monitor
 
-**Client sees:** KPIs, lead inbox, pipeline, settings and an error monitor.
+**Client sees:** KPIs, lead inbox, pipeline, open estimates, settings, an error monitor and an emergency banner.
 
 ## Phase 7: Hardening and handover
 - [ ] Test coverage for the pipeline, dedupe and follow-up timing
@@ -174,5 +175,8 @@ Goal: a public demo anyone can open from a link, running on free tiers, safe to 
 - Campaign emails create a new lead (source "campaign") per recipient so the booking link works; these count in the lead totals.
 - Staff cannot yet book on behalf of a customer (for example from the callback list); they can open the lead's booking link.
 - Availability is based on our own appointments, not on other events in the Google Calendar.
+- Settings are shared by the whole office and saved in the database; only admins can change them, and with open signup only the first account is an admin.
+- The pipeline board is read-only: statuses change through the booking page and the job buttons, not by dragging cards.
+- The error monitor only sees failures the app recorded (a failed email, a failed CRM sync, a pipeline job that raised). A job lost before it ran (for example a crashed worker) is not detected.
 - Open signup makes the first account an admin. Fine on localhost, must be locked down before anything is public (Phase 8).
 - Free hosting tiers may sleep when idle, expire databases or need a card; check each one before relying on it (Phase 8).

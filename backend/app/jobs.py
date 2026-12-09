@@ -8,14 +8,29 @@ import logging
 
 from app.config import settings
 from app.db import SessionLocal, try_advisory_lock
+from app.models import Lead
 from app.services import booking, crm_sync, followups, pipeline
 
 log = logging.getLogger(__name__)
 
 
-def process_lead(lead_id: int) -> None:
+def _record_pipeline_error(lead_id: int, error: str | None) -> None:
     with SessionLocal() as db:
-        pipeline.process_new_lead(db, lead_id)
+        lead = db.get(Lead, lead_id)
+        if lead is not None and lead.pipeline_error != error:
+            lead.pipeline_error = error
+            db.commit()
+
+
+def process_lead(lead_id: int) -> None:
+    try:
+        with SessionLocal() as db:
+            pipeline.process_new_lead(db, lead_id)
+    except Exception as exc:  # noqa: BLE001 - remember it for the error monitor, then let the queue see it too
+        log.exception("Pipeline failed for lead %s", lead_id)
+        _record_pipeline_error(lead_id, f"{type(exc).__name__}: {exc}"[:500])
+        raise
+    _record_pipeline_error(lead_id, None)
     sync_lead(lead_id)  # push the finished lead to the CRM
 
 

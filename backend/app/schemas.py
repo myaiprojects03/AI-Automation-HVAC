@@ -281,3 +281,148 @@ class BookIn(BaseModel):
 
 
 LeadDetail.model_rebuild()
+
+
+# ---- Phase 6: board, estimates, callbacks, errors, settings ----
+class BoardCard(BaseModel):
+    id: int
+    customer: str
+    city: str | None
+    service_type: str | None
+    urgency: str | None
+    is_emergency: bool
+    source: str
+    created_at: datetime
+    appointment_at: datetime | None
+    estimate_amount: Decimal | None
+    rep_name: str | None
+
+
+class BoardColumn(BaseModel):
+    stage: str  # new | contacted | qualified | booked | estimate_sent | done | lost
+    total: int
+    value: Decimal  # sum of estimate amounts
+    cards: list[BoardCard]
+
+
+class Board(BaseModel):
+    columns: list[BoardColumn]
+    card_limit: int
+
+
+class EstimateRow(BaseModel):
+    lead_id: int
+    customer: str
+    phone: str | None
+    email: str | None
+    service_type: str | None
+    amount: Decimal | None
+    sent_at: datetime
+    days_open: int
+    rep_name: str | None
+    follow_up: str  # plain-language follow-up status
+    follow_up_tone: Literal["ok", "warn", "stopped"]
+    next_due_at: datetime | None
+    follow_ups_sent: int
+    customer_replied: bool
+
+
+class EstimateList(BaseModel):
+    items: list[EstimateRow]
+    total_value: Decimal
+
+
+class CallbackRow(BaseModel):
+    lead_id: int
+    customer: str
+    phone: str | None
+    city: str | None
+    message: str
+    service_type: str | None
+    urgency: str | None
+    is_emergency: bool
+    created_at: datetime
+    rep_name: str | None
+
+
+class EmergencyRow(BaseModel):
+    lead_id: int
+    customer: str
+    city: str | None
+    service_type: str | None
+    created_at: datetime
+    alerted_at: datetime | None
+    escalated_at: datetime | None
+
+
+class FailedEmail(BaseModel):
+    id: int
+    lead_id: int
+    customer: str
+    kind: str
+    to_email: str
+    error: str | None
+    created_at: datetime
+    auto_retry: bool  # the timer also retries this one on its own
+
+
+class FailedSync(BaseModel):
+    lead_id: int
+    customer: str
+    attempts: int
+    error: str | None
+    last_attempt_at: datetime | None
+    gave_up: bool
+
+
+class StuckLead(BaseModel):
+    lead_id: int
+    customer: str
+    created_at: datetime
+    error: str | None
+
+
+class ErrorReport(BaseModel):
+    total: int
+    emails: list[FailedEmail]
+    crm: list[FailedSync]
+    stuck: list[StuckLead]
+
+
+class RetryResult(BaseModel):
+    resolved: bool
+    message: str
+
+
+class BusinessHoursIO(BaseModel):
+    open_hour: int
+    close_hour: int
+    days: list[int]
+
+
+class ReplyTemplateIO(BaseModel):
+    greeting: str
+    normal: str
+    urgent: str
+
+
+class OnCallIO(BaseModel):
+    default_rep_id: int | None = None
+    schedule: dict[int, int | None] = {}
+
+
+class OnCallOut(BaseModel):
+    default_rep_id: int | None
+    schedule: dict[int, int | None]
+    current_rep_id: int | None  # who would get an emergency alert right now
+
+
+class SettingsOut(BaseModel):
+    can_edit: bool
+    timezone: str
+    business_hours: BusinessHoursIO
+    reply_template: ReplyTemplateIO
+    reply_defaults: ReplyTemplateIO
+    placeholders: list[str]
+    on_call: OnCallOut
+    reps: list[RepOut]

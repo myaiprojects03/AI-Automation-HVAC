@@ -190,3 +190,137 @@ export interface Summary {
   by_status: Record<string, number>
   weekly: { week_start: string; leads: number; booked: number }[]
 }
+
+export interface BoardCard {
+  id: number
+  customer: string
+  city: string | null
+  service_type: string | null
+  urgency: string | null
+  is_emergency: boolean
+  source: string
+  created_at: string
+  appointment_at: string | null
+  estimate_amount: string | null
+  rep_name: string | null
+}
+
+export interface BoardColumn {
+  stage: string
+  total: number
+  value: string
+  cards: BoardCard[]
+}
+
+export interface Board {
+  columns: BoardColumn[]
+  card_limit: number
+}
+
+export interface EstimateRow {
+  lead_id: number
+  customer: string
+  phone: string | null
+  email: string | null
+  service_type: string | null
+  amount: string | null
+  sent_at: string
+  days_open: number
+  rep_name: string | null
+  follow_up: string
+  follow_up_tone: 'ok' | 'warn' | 'stopped'
+  next_due_at: string | null
+  follow_ups_sent: number
+  customer_replied: boolean
+}
+
+export interface EstimateList {
+  items: EstimateRow[]
+  total_value: string
+}
+
+export interface CallbackRow {
+  lead_id: number
+  customer: string
+  phone: string | null
+  city: string | null
+  message: string
+  service_type: string | null
+  urgency: string | null
+  is_emergency: boolean
+  created_at: string
+  rep_name: string | null
+}
+
+export interface EmergencyRow {
+  lead_id: number
+  customer: string
+  city: string | null
+  service_type: string | null
+  created_at: string
+  alerted_at: string | null
+  escalated_at: string | null
+}
+
+export interface FailedEmail {
+  id: number
+  lead_id: number
+  customer: string
+  kind: string
+  to_email: string
+  error: string | null
+  created_at: string
+  auto_retry: boolean
+}
+
+export interface FailedSync {
+  lead_id: number
+  customer: string
+  attempts: number
+  error: string | null
+  last_attempt_at: string | null
+  gave_up: boolean
+}
+
+export interface StuckLead {
+  lead_id: number
+  customer: string
+  created_at: string
+  error: string | null
+}
+
+export interface ErrorReport {
+  total: number
+  emails: FailedEmail[]
+  crm: FailedSync[]
+  stuck: StuckLead[]
+}
+
+export interface BusinessHours {
+  open_hour: number
+  close_hour: number
+  days: number[]
+}
+
+export interface ReplyTemplate {
+  greeting: string
+  normal: string
+  urgent: string
+}
+
+export interface OnCall {
+  default_rep_id: number | null
+  schedule: Record<string, number | null>
+  current_rep_id: number | null
+}
+
+export interface AppSettings {
+  can_edit: boolean
+  timezone: string
+  business_hours: BusinessHours
+  reply_template: ReplyTemplate
+  reply_defaults: ReplyTemplate
+  placeholders: string[]
+  on_call: OnCall
+  reps: Rep[]
+}
