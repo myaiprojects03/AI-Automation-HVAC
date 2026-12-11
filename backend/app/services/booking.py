@@ -13,7 +13,7 @@ from app.db import utcnow
 from app.models import Activity, Appointment, Lead
 from app.services import app_settings
 from app.services.calendar import CalendarProvider, get_calendar
-from app.services.emailing import send_lead_email
+from app.services.emailing import prior_send, send_lead_email
 
 log = logging.getLogger(__name__)
 
@@ -198,7 +198,10 @@ def send_booking_email(db: Session, appointment_id: int, kind: str) -> None:
         "booking_rescheduled": lambda: emailtemplates.booking_confirmation(appt.lead, appt, rescheduled=True),
         "booking_cancelled": lambda: emailtemplates.booking_cancelled(appt.lead, appt),
     }[kind]
-    send_lead_email(db, appt.lead, kind, build())
+    # A retried job must not repeat it. A later reschedule or cancellation moves this mark, so it gets its own email.
+    since = appt.cancelled_at if kind == "booking_cancelled" else appt.created_at
+    if prior_send(db, appt.lead_id, kind, since=since) is None:
+        send_lead_email(db, appt.lead, kind, build())
 
 
 def send_due_reminders(db: Session, now: datetime | None = None) -> int:
@@ -223,10 +226,15 @@ def send_due_reminders(db: Session, now: datetime | None = None) -> int:
             kind, hours = "reminder_24h", 24
         if kind is None or not appt.lead.contact.email:
             continue
-        row = send_lead_email(db, appt.lead, kind, emailtemplates.reminder(appt.lead, appt, hours))
+        booked_at = appt.created_at
+        prior = prior_send(db, appt.lead_id, kind, since=booked_at)
+        row = prior or send_lead_email(db, appt.lead, kind, emailtemplates.reminder(appt.lead, appt, hours))
         if row.status == "sent":
+            db.refresh(appt)  # the customer may have rescheduled while it was sending
+            if appt.created_at != booked_at:
+                continue
             setattr(appt, f"{kind}_sent_at", row.sent_at)
             _log(db, appt.lead, f"{hours}-hour reminder emailed.")
             db.commit()
-            sent += 1
+            sent += prior is None
     return sent

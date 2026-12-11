@@ -3,15 +3,21 @@
 - OutboxProvider: no network. The message is stored in the `emails` table and marked sent.
 - SmtpProvider: delivers over SMTP, e.g. a Mailtrap sandbox inbox (nothing reaches real people).
 Every email is stored in the `emails` table either way, so the dashboard can show it.
+
+A row is committed as "queued" before the send, then becomes "sent" or "failed". One that stays "queued" means
+the process stopped mid-send: it may or may not have gone out, so automation never sends it again
+(see `prior_send`); the error monitor lists it for a person to decide.
 """
 import logging
 import smtplib
 import time
 from dataclasses import dataclass, field
+from datetime import datetime
 from email.message import EmailMessage
 from email.utils import formataddr
 from typing import Protocol
 
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.config import settings
@@ -96,8 +102,19 @@ def get_provider() -> EmailProvider:
     return OutboxProvider()
 
 
+def prior_send(db: Session, lead_id: int, kind: str, since: datetime | None = None) -> Email | None:
+    """An earlier email of this kind that was sent, or may have been ("queued": still sending, or interrupted).
+    Check this before an automatic send. Failed ones don't count, so they can be retried. A "sent" one wins."""
+    stmt = select(Email).where(Email.lead_id == lead_id, Email.kind == kind, Email.status.in_(("sent", "queued")))
+    if since is not None:
+        stmt = stmt.where(Email.created_at >= since)
+    return db.scalars(stmt.order_by(Email.status.desc(), Email.id.desc()).limit(1)).first()
+
+
 def send_lead_email(db: Session, lead: Lead, kind: str, msg: Outgoing, provider: EmailProvider | None = None) -> Email:
-    """Record the email, try to send it, and store the outcome. Never raises on a send failure."""
+    """Record the email, try to send it, and store the outcome. Never raises on a send failure.
+
+    Commits the session (including the caller's pending changes) before sending."""
     provider = provider or get_provider()
     row = Email(
         lead_id=lead.id,
@@ -110,7 +127,9 @@ def send_lead_email(db: Session, lead: Lead, kind: str, msg: Outgoing, provider:
         provider=provider.name,
     )
     db.add(row)
-    db.flush()
+    # Commit, don't just flush: an open write holds SQLite's only write lock for the whole send and its
+    # retries, and every other writer fails with "database is locked". It also keeps a record if we crash.
+    db.commit()
     try:
         provider.send(msg)
         row.status = "sent"

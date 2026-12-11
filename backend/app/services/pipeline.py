@@ -19,7 +19,7 @@ from app.db import utcnow
 from app.models import Activity, Lead
 from app.service_area import in_service_area
 from app.services import app_settings, assignment
-from app.services.emailing import send_lead_email
+from app.services.emailing import prior_send, send_lead_email
 from app.services.qualification import detect_emergency, qualify
 
 log = logging.getLogger(__name__)
@@ -40,12 +40,19 @@ def send_instant_reply(db: Session, lead: Lead) -> bool:
         _log(db, lead, "note", "No email on file: added to the callback list.")
         db.commit()
         return False
-    # Cheap keyword check so an urgent message gets the right wording before the LLM runs.
-    urgent = detect_emergency(lead.message)
-    row = send_lead_email(db, lead, "instant_reply", emailtemplates.instant_reply(lead, urgent, app_settings.reply_template(db)))
+    row = prior_send(db, lead.id, "instant_reply")
+    if row is None:
+        # Cheap keyword check so an urgent message gets the right wording before the LLM runs.
+        urgent = detect_emergency(lead.message)
+        row = send_lead_email(db, lead, "instant_reply", emailtemplates.instant_reply(lead, urgent, app_settings.reply_template(db)))
+    if row.status == "queued":  # an earlier run's send is unconfirmed: don't risk a second copy
+        return False
     if row.status != "sent":
         _log(db, lead, "note", f"Instant reply failed to send: {row.error}")
         db.commit()
+        return False
+    db.refresh(lead, ["status", "first_response_at"])  # others can write while an email is sending
+    if lead.first_response_at is not None:
         return False
     lead.first_response_at = row.sent_at
     if lead.status == "new":
@@ -87,6 +94,14 @@ def run_assignment(db: Session, lead: Lead) -> None:
 
 def alert_on_call(db: Session, lead: Lead) -> None:
     if not lead.is_emergency or lead.emergency_alerted_at is not None:
+        return
+    prior = prior_send(db, lead.id, "emergency_alert")
+    if prior is not None:
+        # Don't send it twice, but do start the acknowledgement clock so an unanswered one still escalates.
+        lead.emergency_alerted_at = prior.sent_at or prior.created_at
+        outcome = "was sent" if prior.status == "sent" else "is not confirmed as delivered"
+        _log(db, lead, "note", f"Emergency alert to {prior.to_email} {outcome}.")
+        db.commit()
         return
     target = assignment.on_call_rep(db) or assignment.manager(db)
     if target is None:
@@ -135,7 +150,9 @@ def check_escalations(db: Session, now: datetime | None = None) -> list[int]:
     for lead in overdue:
         if boss is None:
             continue
-        row = send_lead_email(db, lead, "escalation", emailtemplates.escalation(lead, boss.email, on_call.name if on_call else None))
+        row = prior_send(db, lead.id, "escalation") or send_lead_email(
+            db, lead, "escalation", emailtemplates.escalation(lead, boss.email, on_call.name if on_call else None)
+        )
         if row.status == "sent":
             lead.escalated_at = now
             _log(db, lead, "note", f"Not acknowledged in {settings.escalation_minutes} min: escalated to {boss.name}.")

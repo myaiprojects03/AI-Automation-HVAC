@@ -180,7 +180,8 @@ def error_report(db: Session = Depends(get_db)):
     emails = [
         FailedEmail(
             id=e.id, lead_id=e.lead_id, customer=e.lead.contact.full_name, kind=e.kind, to_email=e.to_email,
-            error=e.error, created_at=e.created_at, auto_retry=monitor.auto_retried(e),
+            error=e.error or (monitor.INTERRUPTED if e.status == "queued" else None), created_at=e.created_at,
+            auto_retry=monitor.auto_retried(e),
         )
         for e in monitor.open_failed_emails(db)
     ]

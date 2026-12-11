@@ -5,7 +5,7 @@
 - review_request:     one Google review request a day after the job is completed
 
 Rules that apply to all of them:
-- each step is sent once; the email's `kind` (e.g. nurture_2) is the record
+- each step is sent once; the email's `kind` (e.g. nurture_2) is the record, including an unconfirmed ("queued") one
 - a step that is more than `followup_grace_hours` late ends that lead's sequence instead of going out stale,
   so downtime or old data can't cause a burst of out-of-date emails
 - opt-outs and the send-rate limits are enforced in `marketing.send`
@@ -73,7 +73,7 @@ def _sent_kinds(lead: Lead, since: datetime | None = None) -> set[str]:
     return {
         e.kind
         for e in lead.emails
-        if e.status == "sent" and (since is None or (e.sent_at or e.created_at) >= since)
+        if e.status in ("sent", "queued") and (since is None or (e.sent_at or e.created_at) >= since)
     }
 
 
