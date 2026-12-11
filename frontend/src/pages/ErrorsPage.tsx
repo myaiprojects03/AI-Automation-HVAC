@@ -97,7 +97,7 @@ export default function ErrorsPage() {
       {report && report.stuck.length > 0 && (
         <section className="card">
           <h2>Leads the pipeline crashed on ({report.stuck.length})</h2>
-          <p className="muted small">No reply, tags or owner yet. Running the pipeline again fixes that once the cause is gone.</p>
+          <p className="muted small">Processing stopped part way. Running the pipeline again does the remaining steps once the cause is gone.</p>
           <ul className="plain">
             {report.stuck.map((s) => (
               <li key={s.lead_id} className="row between">

@@ -69,6 +69,10 @@ def _lead_summary(lead: Lead) -> list[str]:
     ]
 
 
+# Mail programs show these as "high importance". Used only for the emergency emails, so the mark keeps its meaning.
+HIGH_PRIORITY = {"X-Priority": "1", "Importance": "high", "Priority": "urgent"}
+
+
 def emergency_alert(lead: Lead, to_email: str) -> Outgoing:
     c = lead.contact
     subject = f"EMERGENCY: {c.full_name}, {(lead.service_type or 'HVAC').replace('_', ' ')} in {c.city or 'unknown city'}"
@@ -83,6 +87,7 @@ def emergency_alert(lead: Lead, to_email: str) -> Outgoing:
         subject=subject,
         text="\n".join(lines),
         html=_wrap(subject, [escape(line) for line in lines], ("Open lead", lead_url(lead))),
+        headers=dict(HIGH_PRIORITY),
     )
 
 
@@ -99,6 +104,7 @@ def escalation(lead: Lead, to_email: str, on_call_name: str | None) -> Outgoing:
         subject=subject,
         text="\n".join(lines),
         html=_wrap(subject, [escape(line) for line in lines], ("Open lead", lead_url(lead))),
+        headers=dict(HIGH_PRIORITY),
     )
 
 

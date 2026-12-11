@@ -95,7 +95,7 @@ def stuck_leads(db: Session) -> list[Lead]:
     """Leads whose pipeline job crashed and that nobody has run through since."""
     return db.scalars(
         select(Lead)
-        .where(Lead.pipeline_error.is_not(None), Lead.qualified_at.is_(None))
+        .where(Lead.pipeline_error.is_not(None))  # cleared by the next successful run
         .options(joinedload(Lead.contact))
         .order_by(Lead.created_at)
     ).all()

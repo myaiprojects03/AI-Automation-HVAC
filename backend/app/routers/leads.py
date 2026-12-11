@@ -34,7 +34,7 @@ def _detail(db: Session, lead_id: int) -> Lead:
 
 def _intake(db: Session, data: LeadInput) -> IntakeResult:
     lead, existing = create_lead(db, data)
-    jobs.enqueue("process_lead", lead.id)
+    jobs.start_pipeline(lead.id)
     db.expire_all()  # the job may have changed the row from another session
     return IntakeResult(lead=_detail(db, lead.id), contact_was_existing=existing)
 
@@ -91,9 +91,7 @@ def process_unqualified(db: Session = Depends(get_db)):
     ids = db.scalars(
         select(Lead.id).where(Lead.status == "new", Lead.qualified_at.is_(None)).order_by(Lead.created_at)
     ).all()
-    for lead_id in ids:
-        jobs.enqueue("process_lead", lead_id)
-    return ProcessResult(processed=len(ids))
+    return ProcessResult(processed=sum(jobs.start_pipeline(lead_id) for lead_id in ids))
 
 
 @router.post("/leads/demo", response_model=IntakeResult, status_code=201)

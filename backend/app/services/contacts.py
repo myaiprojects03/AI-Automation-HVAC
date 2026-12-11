@@ -3,7 +3,8 @@ prevents duplicate contacts when the same person writes in twice."""
 import re
 from dataclasses import dataclass
 
-from sqlalchemy import or_, select
+from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.models import Contact, Lead
@@ -41,19 +42,27 @@ class LeadInput:
 
 
 def find_contact(db: Session, email: str | None, phone: str | None) -> Contact | None:
-    conditions = []
-    if email:
-        conditions.append(Contact.email == email)
-    if phone:
-        conditions.append(Contact.phone == phone)
-    if not conditions:
-        return None
-    return db.scalars(select(Contact).where(or_(*conditions))).first()
+    """Email match first, then phone."""
+    for column, value in ((Contact.email, email), (Contact.phone, phone)):
+        if value:
+            contact = db.scalars(select(Contact).where(column == value)).first()
+            if contact is not None:
+                return contact
+    return None
 
 
 def create_lead(db: Session, data: LeadInput) -> tuple[Lead, bool]:
     """Create a lead, reusing the contact if the email or phone is already known.
     Returns (lead, contact_was_existing)."""
+    try:
+        return _create_lead(db, data)
+    except IntegrityError:
+        # Another request saved this email or phone between our lookup and our insert: use that contact.
+        db.rollback()
+        return _create_lead(db, data)
+
+
+def _create_lead(db: Session, data: LeadInput) -> tuple[Lead, bool]:
     email = normalize_email(data.email)
     phone = normalize_phone(data.phone)
     contact = find_contact(db, email, phone)
@@ -73,6 +82,9 @@ def create_lead(db: Session, data: LeadInput) -> tuple[Lead, bool]:
         db.add(contact)
     else:
         # Fill gaps on the existing record, never overwrite what we already know.
+        # A phone that belongs to someone else (a shared line) stays with them.
+        if phone and find_contact(db, None, phone) not in (None, contact):
+            phone = None
         for field, value in (
             ("email", email),
             ("phone", phone),

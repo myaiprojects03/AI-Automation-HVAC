@@ -208,7 +208,7 @@ def retry_failed_email(email_id: int, db: Session = Depends(get_db), user: User 
 @router.post("/errors/leads/{lead_id}/process", response_model=RetryResult)
 def retry_stuck_lead(lead_id: int, db: Session = Depends(get_db)):
     lead = db.get(Lead, lead_id)
-    if lead is None or lead.pipeline_error is None or lead.qualified_at is not None:
+    if lead is None or lead.pipeline_error is None:
         raise HTTPException(409, "This lead has already been processed")
     try:
         jobs.enqueue("process_lead", lead_id)

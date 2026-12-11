@@ -72,10 +72,11 @@ def send_reminders() -> int:
 def periodic() -> None:
     """Everything that runs on a timer. The ARQ worker schedules the parts as cron jobs;
     in inline mode the API process calls this every 30 seconds."""
-    check_escalations()
-    send_reminders()
-    run_followups()
-    sync_pending()
+    for job in (check_escalations, send_reminders, run_followups, sync_pending):
+        try:
+            job()
+        except Exception:  # noqa: BLE001 - one broken job must not silence the others
+            log.exception("Timed job %s failed", getattr(job, "__name__", job))
 
 
 JOBS = {"process_lead": process_lead, "send_booking_email": send_booking_email, "sync_lead": sync_lead}
@@ -97,3 +98,15 @@ def enqueue(job: str, *args) -> None:
         asyncio.run(_enqueue_arq(job, *args))
     else:
         JOBS[job](*args)
+
+
+def start_pipeline(lead_id: int) -> bool:
+    """Run or queue the pipeline for a lead that is already saved. A failure (a crash, or Redis being down)
+    must not turn into an error for whoever sent the lead: it is stored for the error monitor instead."""
+    try:
+        enqueue("process_lead", lead_id)
+        return True
+    except Exception as exc:  # noqa: BLE001
+        log.exception("Could not run the pipeline for lead %s", lead_id)
+        _record_pipeline_error(lead_id, f"{type(exc).__name__}: {exc}"[:500])
+        return False
