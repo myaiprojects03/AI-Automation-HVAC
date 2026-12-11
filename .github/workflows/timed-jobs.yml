@@ -1,0 +1,33 @@
+# Vercel cannot keep a process running, and its free plan only schedules once a day, so GitHub runs the timed
+# jobs: emergency escalations, appointment reminders, follow-ups and CRM retries. This also acts as an uptime
+# check (GitHub emails you when it fails) and keeps a free database from being paused for inactivity.
+# GitHub may start scheduled runs several minutes late, and switches them off in a public repository after
+# 60 days without activity.
+name: Timed jobs
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: timed-jobs
+  cancel-in-progress: false
+
+jobs:
+  run:
+    if: vars.API_URL != ''
+    runs-on: ubuntu-latest
+    steps:
+      - name: Run the timed jobs
+        env:
+          API_URL: ${{ vars.API_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          if [ -z "$CRON_SECRET" ]; then
+            echo "::notice::Skipped: add the CRON_SECRET secret."
+            exit 0
+          fi
+          curl --fail-with-body --max-time 290 -X POST -H "Authorization: Bearer $CRON_SECRET" "$API_URL/api/cron/run"

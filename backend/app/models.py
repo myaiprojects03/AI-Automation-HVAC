@@ -205,6 +205,16 @@ class Email(Base):
     lead: Mapped[Lead] = relationship(back_populates="emails")
 
 
+class RateHit(Base):
+    """One counted request, for the rate limits. Kept in the database because hosted instances share no memory."""
+
+    __tablename__ = "rate_hits"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    bucket: Mapped[str] = mapped_column(String(120), index=True)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
+
+
 class Campaign(Base):
     """A seasonal email campaign to past customers. Sent gradually, within the send-rate limits;
     each contact receives it once (the email kind equals `key`)."""

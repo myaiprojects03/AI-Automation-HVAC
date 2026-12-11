@@ -21,13 +21,16 @@ export const setUnauthorizedHandler = (fn: () => void) => {
   onUnauthorized = fn
 }
 
+// Empty in development (Vite proxies /api). Hosted, the API is a separate site: VITE_API_URL is its address.
+const API_BASE = (import.meta.env.VITE_API_URL ?? '').replace(/\/+$/, '')
+
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   const headers = new Headers(init.headers)
   if (init.body) headers.set('Content-Type', 'application/json')
   const token = tokenStore.get()
   if (token) headers.set('Authorization', `Bearer ${token}`)
 
-  const res = await fetch(path, { ...init, headers })
+  const res = await fetch(API_BASE + path, { ...init, headers })
   if (!res.ok) {
     let message = res.statusText
     try {
@@ -45,6 +48,7 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
 }
 
 export const api = {
+  authConfig: () => request<{ signup_enabled: boolean }>('/api/auth/config'),
   login: (email: string, password: string) =>
     request<TokenResponse>('/api/auth/login', { method: 'POST', body: JSON.stringify({ email, password }) }),
   signup: (full_name: string, email: string, password: string) =>

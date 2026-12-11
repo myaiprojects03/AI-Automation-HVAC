@@ -7,7 +7,7 @@ from app.db import get_db, utcnow
 from app.deps import get_current_user
 from app.models import Campaign, User
 from app.schemas import CampaignOut, CampaignPreview, FollowupRun, SeasonIn
-from app.services import campaigns
+from app.services import campaigns, ratelimit
 
 router = APIRouter(prefix="/api", tags=["campaigns"], dependencies=[Depends(get_current_user)])
 
@@ -39,7 +39,7 @@ def preview(season: str, db: Session = Depends(get_db)):
     )
 
 
-@router.post("/campaigns", response_model=CampaignOut, status_code=201)
+@router.post("/campaigns", response_model=CampaignOut, status_code=201, dependencies=ratelimit.BULK)
 def start_campaign(body: SeasonIn, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
     """Start a seasonal campaign. Emails go out gradually (the send-rate limits apply), not all at once."""
     try:
@@ -49,7 +49,7 @@ def start_campaign(body: SeasonIn, db: Session = Depends(get_db), user: User = D
     return _out(db, camp)
 
 
-@router.post("/followups/run", response_model=FollowupRun)
+@router.post("/followups/run", response_model=FollowupRun, dependencies=ratelimit.BULK)
 def run_followups_now():
     """Run one pass of the automatic follow-ups right now (they also run on their own every minute)."""
     return FollowupRun(**jobs.run_followups())

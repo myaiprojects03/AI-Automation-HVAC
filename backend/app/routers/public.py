@@ -8,7 +8,7 @@ from app.config import settings
 from app.db import get_db
 from app.models import Lead
 from app.schemas import BookIn, BookingAppointment, BookingInfo, SlotDay, SlotsOut, UnsubscribeInfo
-from app.services import booking, unsubscribe
+from app.services import booking, ratelimit, unsubscribe
 
 router = APIRouter(prefix="/api/public/booking/{token}", tags=["public booking"])
 
@@ -49,7 +49,7 @@ def open_slots(token: str, db: Session = Depends(get_db)):
     return SlotsOut(timezone=settings.timezone, days=days)
 
 
-@router.post("/book", response_model=BookingInfo)
+@router.post("/book", response_model=BookingInfo, dependencies=ratelimit.PUBLIC)
 def book_slot(token: str, body: BookIn, background: BackgroundTasks, db: Session = Depends(get_db)):
     """Books the slot, or moves the existing appointment if the lead already has one."""
     lead = _lead(db, token)
@@ -62,7 +62,7 @@ def book_slot(token: str, body: BookIn, background: BackgroundTasks, db: Session
     return _info(_lead(db, token))
 
 
-@router.post("/cancel", response_model=BookingInfo)
+@router.post("/cancel", response_model=BookingInfo, dependencies=ratelimit.PUBLIC)
 def cancel_booking(token: str, background: BackgroundTasks, db: Session = Depends(get_db)):
     lead = _lead(db, token)
     appt = booking.cancel(db, lead)
@@ -93,7 +93,7 @@ def unsubscribe_info(token: str, db: Session = Depends(get_db)):
     return _unsub_info(_contact(db, token))
 
 
-@unsub.post("", response_model=UnsubscribeInfo)
+@unsub.post("", response_model=UnsubscribeInfo, dependencies=ratelimit.PUBLIC)
 def unsubscribe_now(token: str, db: Session = Depends(get_db)):
     """Also the target of the List-Unsubscribe one-click header, so a mail app can opt the customer out directly."""
     contact = _contact(db, token)
@@ -101,7 +101,7 @@ def unsubscribe_now(token: str, db: Session = Depends(get_db)):
     return _unsub_info(contact)
 
 
-@unsub.post("/resubscribe", response_model=UnsubscribeInfo)
+@unsub.post("/resubscribe", response_model=UnsubscribeInfo, dependencies=ratelimit.PUBLIC)
 def resubscribe_now(token: str, db: Session = Depends(get_db)):
     contact = _contact(db, token)
     unsubscribe.resubscribe(db, contact)

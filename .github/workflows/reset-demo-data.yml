@@ -1,0 +1,34 @@
+# Run by hand (Actions tab): fills a new hosted database, or puts the demo back after visitors changed it.
+name: Reset demo data
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: Type RESET to delete all leads in the hosted database and load fresh dummy data
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  seed:
+    if: inputs.confirm == 'RESET' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - run: python -m app.seed --reset
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          PUBLIC_BASE_URL: ${{ vars.WEB_URL }}
+          DEMO_USER_PASSWORD: ${{ secrets.DEMO_USER_PASSWORD }}
+          DEMO_USER_ROLE: ${{ vars.DEMO_USER_ROLE }}
+          ADMIN_EMAIL: ${{ secrets.ADMIN_EMAIL }}
+          ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}

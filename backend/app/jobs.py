@@ -69,14 +69,19 @@ def send_reminders() -> int:
         return booking.send_due_reminders(db)
 
 
-def periodic() -> None:
+def periodic() -> list[str]:
     """Everything that runs on a timer. The ARQ worker schedules the parts as cron jobs;
-    in inline mode the API process calls this every 30 seconds."""
+    in inline mode the API process calls this every 30 seconds; hosted, a scheduler calls /api/cron/run.
+    Returns the names of the jobs that failed."""
+    failed = []
     for job in (check_escalations, send_reminders, run_followups, sync_pending):
         try:
             job()
         except Exception:  # noqa: BLE001 - one broken job must not silence the others
-            log.exception("Timed job %s failed", getattr(job, "__name__", job))
+            name = getattr(job, "__name__", str(job))
+            log.exception("Timed job %s failed", name)
+            failed.append(name)
+    return failed
 
 
 JOBS = {"process_lead": process_lead, "send_booking_email": send_booking_email, "sync_lead": sync_lead}

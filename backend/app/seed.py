@@ -8,6 +8,7 @@ Everything here is fictional: Western names from Faker, reserved example.* email
 domains, and 555-01xx phone numbers (the range reserved for fiction).
 """
 import argparse
+import os
 import random
 from datetime import datetime, time, timedelta, timezone
 from decimal import Decimal
@@ -31,7 +32,9 @@ NUM_RECENT_LEADS = 48
 NUM_PAST_CUSTOMERS = 10
 
 DEMO_USER_EMAIL = "demo@example.com"
-DEMO_USER_PASSWORD = "demo-password-123"  # dummy login for the seeded demo account
+# Dummy login for the seeded demo account. A hosted demo can override both, e.g. to make visitors non-admins.
+DEMO_USER_PASSWORD = os.environ.get("DEMO_USER_PASSWORD") or "demo-password-123"
+DEMO_USER_ROLE = os.environ.get("DEMO_USER_ROLE") or "admin"
 
 REPS = [
     ("Ryan Callahan", "ryan.callahan@summitridge.example", "sales", False),
@@ -258,6 +261,14 @@ class Builder:
             lead.completed_at = created_at + timedelta(days=rng.randint(5, 14))
 
 
+def _ensure_user(db, email: str, name: str, password: str, role: str) -> None:
+    user = db.scalar(select(User).where(User.email == email))
+    if user is None:
+        db.add(User(email=email, full_name=name, password_hash=hash_password(password), role=role))
+    else:
+        user.full_name, user.password_hash, user.role = name, hash_password(password), role
+
+
 def seed(reset: bool = False) -> None:
     upgrade()
     with SessionLocal() as db:
@@ -286,8 +297,10 @@ def seed(reset: bool = False) -> None:
         for _ in range(NUM_PAST_CUSTOMERS):
             b.build_past_customer()
 
-        if not db.scalar(select(User).where(User.email == DEMO_USER_EMAIL)):
-            db.add(User(email=DEMO_USER_EMAIL, full_name="Demo Admin", password_hash=hash_password(DEMO_USER_PASSWORD), role="admin"))
+        _ensure_user(db, DEMO_USER_EMAIL, "Demo Admin" if DEMO_USER_ROLE == "admin" else "Demo User", DEMO_USER_PASSWORD, DEMO_USER_ROLE)
+        # A private admin for whoever runs a hosted demo, where sign-up is closed.
+        if os.environ.get("ADMIN_EMAIL") and os.environ.get("ADMIN_PASSWORD"):
+            _ensure_user(db, os.environ["ADMIN_EMAIL"].lower(), "Administrator", os.environ["ADMIN_PASSWORD"], "admin")
         db.commit()
 
         # Two past customers have opted out, so the seasonal campaign visibly skips them.

@@ -1,6 +1,7 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
+import { api } from '../api'
 import { useAuth } from '../auth'
 import { Brand } from '../components'
 
@@ -12,8 +13,14 @@ export default function AuthPage({ mode }: { mode: 'login' | 'signup' }) {
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const [signupOpen, setSignupOpen] = useState<boolean | null>(null)
+
+  useEffect(() => {
+    api.authConfig().then((c) => setSignupOpen(c.signup_enabled)).catch(() => setSignupOpen(null))
+  }, [])
 
   if (user) return <Navigate to="/" replace />
+  if (mode === 'signup' && signupOpen === false) return <Navigate to="/login" replace />
 
   const isSignup = mode === 'signup'
 
@@ -83,13 +90,11 @@ export default function AuthPage({ mode }: { mode: 'login' | 'signup' }) {
           {busy ? 'Please wait…' : isSignup ? 'Create account' : 'Sign in'}
         </button>
 
-        <p className="muted small">
-          {isSignup ? (
-            <>Already have an account? <Link to="/login">Sign in</Link></>
-          ) : (
-            <>New here? <Link to="/signup">Create an account</Link></>
-          )}
-        </p>
+        {isSignup ? (
+          <p className="muted small">Already have an account? <Link to="/login">Sign in</Link></p>
+        ) : (
+          signupOpen && <p className="muted small">New here? <Link to="/signup">Create an account</Link></p>
+        )}
         <p className="muted small demo-note">Portfolio demo: all leads and customers are fictional.</p>
       </form>
       </section>

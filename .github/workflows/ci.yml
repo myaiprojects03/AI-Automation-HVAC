@@ -1,0 +1,122 @@
+name: CI/CD
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  backend:
+    name: Backend tests
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: hvac
+          POSTGRES_PASSWORD: hvac # throwaway database that only exists during this run
+          POSTGRES_DB: hvac
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U hvac" --health-interval 5s --health-timeout 5s --health-retries 10
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements*.txt
+      - run: pip install -r requirements-dev.txt
+      - name: Tests on SQLite
+        run: python -m pytest -q
+      - name: Tests on Postgres
+        run: python -m pytest -q
+        env:
+          TEST_DATABASE_URL: postgresql+psycopg://hvac:hvac@localhost:5432/hvac
+
+  frontend:
+    name: Frontend lint and build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
+
+  deploy:
+    name: Deploy to Vercel
+    needs: [backend, frontend]
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+    steps:
+      - name: Is deployment set up?
+        id: setup
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          if [ -n "$VERCEL_TOKEN" ] && [ -n "$VERCEL_ORG_ID" ] && [ -n "$DATABASE_URL" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::Deployment skipped: add the secrets listed in docs/DEPLOYMENT.md."
+          fi
+
+      - uses: actions/checkout@v7
+        if: steps.setup.outputs.ready
+      - uses: actions/setup-python@v7
+        if: steps.setup.outputs.ready
+        with:
+          python-version: "3.12"
+      - name: Migrate the database
+        if: steps.setup.outputs.ready
+        working-directory: backend
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          pip install -r requirements.txt
+          python -m app.migrate
+
+      - name: Install the Vercel CLI
+        if: steps.setup.outputs.ready
+        run: npm install --global vercel@latest
+      # Deploy from the repository root: each Vercel project's Root Directory setting picks its folder.
+      - name: Deploy the backend
+        if: steps.setup.outputs.ready
+        env:
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_BACKEND_PROJECT_ID }}
+        run: vercel deploy --prod --yes --token="$VERCEL_TOKEN"
+      - name: Check the backend is healthy
+        if: steps.setup.outputs.ready && vars.API_URL != ''
+        run: curl --fail-with-body --retry 5 --retry-delay 10 --retry-all-errors "${{ vars.API_URL }}/health"
+      - name: Deploy the frontend
+        if: steps.setup.outputs.ready
+        env:
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_FRONTEND_PROJECT_ID }}
+        run: vercel deploy --prod --yes --token="$VERCEL_TOKEN"
+      - name: Check the dashboard loads
+        if: steps.setup.outputs.ready && vars.WEB_URL != ''
+        run: curl --fail --retry 5 --retry-delay 10 --retry-all-errors -o /dev/null "${{ vars.WEB_URL }}/login"

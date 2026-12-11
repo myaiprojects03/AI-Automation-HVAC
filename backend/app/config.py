@@ -1,4 +1,7 @@
+from pydantic import field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+DEFAULT_SECRET_KEY = "dev-only-secret-change-me-in-production-0000"
 
 
 class Settings(BaseSettings):
@@ -6,11 +9,18 @@ class Settings(BaseSettings):
 
     database_url: str = "sqlite:///./dev.db"
     redis_url: str = "redis://localhost:6379"
-    secret_key: str = "dev-only-secret-change-me-in-production-0000"
+    secret_key: str = DEFAULT_SECRET_KEY
     access_token_minutes: int = 60 * 12
     cors_origins: list[str] = ["http://localhost:5173"]
     company_name: str = "Summit Ridge Heating & Cooling"
     public_base_url: str = "http://localhost:5173"  # used for booking links in emails
+    api_base_url: str = ""  # the API's own public address, when it differs from the dashboard's
+
+    # Hosting. Vercel sets VERCEL itself.
+    vercel: bool = False
+    signup_enabled: bool | None = None  # unset: open on your own machine, closed when hosted
+    rate_limits_enabled: bool | None = None  # unset: off on your own machine, on when hosted
+    cron_secret: str = ""  # lets the scheduler call /api/cron/run; empty switches that endpoint off
 
     # Background jobs: "inline" runs jobs immediately in-process (dev, tests);
     # "arq" pushes them to Redis for the worker.
@@ -69,7 +79,37 @@ class Settings(BaseSettings):
     # Calendar: "auto" uses Google when the two settings below are filled in and the file exists, else a no-op.
     calendar_provider: str = "auto"  # auto | none | google
     google_service_account_file: str = ""
+    google_service_account_json: str = ""  # the key file's contents, for hosts without a file system for secrets
     google_calendar_id: str = ""
+
+    @field_validator("database_url")
+    @classmethod
+    def _use_psycopg(cls, url: str) -> str:
+        """Hosting providers hand out postgres:// addresses; point them at the driver we install."""
+        for prefix in ("postgres://", "postgresql://"):
+            if url.startswith(prefix):
+                return "postgresql+psycopg://" + url[len(prefix):]
+        return url
+
+    @model_validator(mode="after")
+    def _apply_hosting_rules(self):
+        if self.signup_enabled is None:
+            self.signup_enabled = not self.vercel
+        if self.rate_limits_enabled is None:
+            self.rate_limits_enabled = self.vercel
+        if not self.vercel:
+            return self
+        problems = []
+        if self.secret_key == DEFAULT_SECRET_KEY or len(self.secret_key) < 32:
+            problems.append("SECRET_KEY must be your own random value of 32 characters or more")
+        if self.database_url.startswith("sqlite"):
+            problems.append("DATABASE_URL must point at Postgres")
+        if "localhost" in self.public_base_url:
+            problems.append("PUBLIC_BASE_URL must be the dashboard's public address")
+        if problems:
+            raise ValueError("Not safe to run hosted: " + "; ".join(problems))
+        self.inline_periodic = False  # no long-running process: a scheduler calls /api/cron/run instead
+        return self
 
 
 settings = Settings()

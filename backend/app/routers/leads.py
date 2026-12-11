@@ -7,7 +7,7 @@ from app.db import get_db
 from app.deps import get_current_user
 from app.models import Contact, Lead, Rep, User
 from app.schemas import DemoLeadIn, EstimateIn, IntakeResult, LeadDetail, LeadIntake, LeadPage, ProcessResult, RepOut
-from app.services import crm_sync, followups, lead_actions, pipeline
+from app.services import crm_sync, followups, lead_actions, pipeline, ratelimit
 from app.services.crm import get_crm
 from app.services.contacts import LeadInput, create_lead
 
@@ -79,13 +79,13 @@ def list_leads(
     return LeadPage(items=items, total=total or 0, limit=limit, offset=offset)
 
 
-@router.post("/leads", response_model=IntakeResult, status_code=201)
+@router.post("/leads", response_model=IntakeResult, status_code=201, dependencies=ratelimit.INTAKE)
 def create_new_lead(body: LeadIntake, db: Session = Depends(get_db)):
     """Intake for a new inquiry. Same-email/phone contacts are reused, then the pipeline runs."""
     return _intake(db, LeadInput(**body.model_dump(mode="json")))
 
 
-@router.post("/leads/process-new", response_model=ProcessResult)
+@router.post("/leads/process-new", response_model=ProcessResult, dependencies=ratelimit.BULK)
 def process_unqualified(db: Session = Depends(get_db)):
     """Run the pipeline on every lead that hasn't been qualified yet."""
     ids = db.scalars(
@@ -94,7 +94,7 @@ def process_unqualified(db: Session = Depends(get_db)):
     return ProcessResult(processed=sum(jobs.start_pipeline(lead_id) for lead_id in ids))
 
 
-@router.post("/leads/demo", response_model=IntakeResult, status_code=201)
+@router.post("/leads/demo", response_model=IntakeResult, status_code=201, dependencies=ratelimit.INTAKE)
 def simulate_lead(body: DemoLeadIn, db: Session = Depends(get_db)):
     """Drops a random fictional inquiry into the system: the demo trigger."""
     data = demo_leads.returning_customer_lead(db) if body.returning_customer else None

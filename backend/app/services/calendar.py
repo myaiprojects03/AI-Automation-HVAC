@@ -6,6 +6,7 @@
 The appointments table is the source of truth. If the calendar is down, the booking still
 succeeds and the failure is logged on the lead.
 """
+import json
 import logging
 import uuid
 from dataclasses import dataclass
@@ -65,8 +66,11 @@ class GoogleCalendar:
             from google.auth.transport.requests import AuthorizedSession
             from google.oauth2 import service_account
 
-            path = resolve_key_path()
-            creds = service_account.Credentials.from_service_account_file(str(path), scopes=SCOPES)
+            if settings.google_service_account_json:
+                info = json.loads(settings.google_service_account_json)
+                creds = service_account.Credentials.from_service_account_info(info, scopes=SCOPES)
+            else:
+                creds = service_account.Credentials.from_service_account_file(str(resolve_key_path()), scopes=SCOPES)
             self._session = AuthorizedSession(creds)
         return self._session
 
@@ -114,7 +118,10 @@ def resolve_key_path() -> Path:
 
 
 def google_is_configured() -> bool:
-    return bool(settings.google_service_account_file and settings.google_calendar_id and resolve_key_path().is_file())
+    has_key = bool(settings.google_service_account_json) or bool(
+        settings.google_service_account_file and resolve_key_path().is_file()
+    )
+    return bool(has_key and settings.google_calendar_id)
 
 
 _cached: CalendarProvider | None = None

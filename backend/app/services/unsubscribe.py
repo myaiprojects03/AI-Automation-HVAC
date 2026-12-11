@@ -31,7 +31,8 @@ def page_url(contact: Contact) -> str:
 
 def one_click_url(contact: Contact) -> str:
     """For the List-Unsubscribe header: a mail app can POST here without opening a page."""
-    return f"{settings.public_base_url.rstrip('/')}/api/public/unsubscribe/{token_for(contact)}"
+    base = settings.api_base_url or settings.public_base_url
+    return f"{base.rstrip('/')}/api/public/unsubscribe/{token_for(contact)}"
 
 
 def contact_from_token(db: Session, token: str) -> Contact | None:

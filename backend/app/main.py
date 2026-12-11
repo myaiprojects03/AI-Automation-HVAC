@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 from app import jobs, models  # noqa: F401  (models registers tables on Base.metadata)
 from app.config import settings
 from app.db import get_db
-from app.routers import auth, board, campaigns, crm, dashboard, leads, office, public
+from app.routers import auth, board, campaigns, cron, crm, dashboard, leads, office, public
 
 log = logging.getLogger(__name__)
 
@@ -54,6 +54,7 @@ app.include_router(board.router)
 app.include_router(office.router)
 app.include_router(public.router)
 app.include_router(public.unsub)
+app.include_router(cron.router)
 
 
 @app.get("/health", tags=["meta"])
