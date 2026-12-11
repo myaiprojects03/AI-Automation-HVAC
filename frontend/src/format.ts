@@ -59,11 +59,6 @@ export function formatPhone(p: string | null): string {
   return d.length === 10 ? `(${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}` : p
 }
 
-export function formatSeconds(s: number | null): string {
-  if (s === null) return '—'
-  return s < 90 ? `${Math.round(s)}s` : `${Math.round(s / 60)}m`
-}
-
 export const slotTime = (iso: string, timeZone: string) =>
   new Date(iso).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone })
 

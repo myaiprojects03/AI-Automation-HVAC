@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../api'
+import { Page } from '../components'
 import {
   SERVICE_LABELS,
   SOURCE_LABELS,
   STATUS_LABELS,
   URGENCY_LABELS,
   dateTime,
-  formatSeconds,
   label,
   money,
   timeAgo,
@@ -16,12 +16,12 @@ import type { Campaign, CampaignPreview, CrmStatus, DemoLeadOptions, LeadPage, S
 
 const PAGE_SIZE = 15
 
-function Stat({ title, value, sub, tone }: { title: string; value: string; sub?: string; tone?: 'danger' }) {
+function Figure({ title, value, sub }: { title: string; value: string; sub?: string }) {
   return (
-    <div className={`card stat ${tone ?? ''}`}>
-      <div className="stat-title">{title}</div>
-      <div className="stat-value">{value}</div>
-      {sub && <div className="stat-sub">{sub}</div>}
+    <div className="figure">
+      <div className="figure-title">{title}</div>
+      <div className="figure-value">{value}</div>
+      {sub && <div className="muted small">{sub}</div>}
     </div>
   )
 }
@@ -160,9 +160,28 @@ export default function Dashboard() {
   }
 
   return (
-    <>
-      <div className="row between">
-        <h1>Lead dashboard</h1>
+    <Page
+      hero
+      eyebrow="Lead dashboard"
+      title={<>Every inquiry answered, <br />every estimate followed up.</>}
+      intro="All leads are fictional. Simulate a new inquiry to watch the reply, qualification, assignment and alerts run."
+      actions={
+        <>
+          <button className="primary" disabled={busy} onClick={() => simulate({}, 'New lead')}>Simulate lead</button>
+          <button disabled={busy} onClick={() => simulate({ emergency: true }, 'Emergency lead')}>Simulate emergency</button>
+          <button disabled={busy} onClick={() => simulate({ no_email: true }, 'Phone lead')}>Simulate call (no email)</button>
+          <button disabled={busy} onClick={() => simulate({ returning_customer: true }, 'Returning customer')}>Simulate repeat customer</button>
+          <button disabled={busy || !summary?.new_leads} onClick={processNew}>
+            Process {summary?.new_leads ?? 0} new lead{summary?.new_leads === 1 ? '' : 's'}
+          </button>
+        </>
+      }
+    >
+      {error && <div className="error" role="alert">{error}</div>}
+      {notice && <div className="notice" role="status">{notice}</div>}
+
+      <div className="row between wrap" style={{ marginBottom: '1rem' }}>
+        <span className="eyebrow" style={{ margin: 0 }}>Performance</span>
         <label className="inline">
           Period
           <select value={days} onChange={(e) => setDays(Number(e.target.value))}>
@@ -173,128 +192,83 @@ export default function Dashboard() {
         </label>
       </div>
 
-      {error && <div className="error" role="alert">{error}</div>}
-      {notice && <div className="notice" role="status">{notice}</div>}
+      <section className="figures" aria-label="Key figures">
+        <Figure title="Leads" value={summary ? String(summary.total_leads) : '—'} />
+        <Figure title="Booked appointments" value={summary ? String(summary.booked_appointments) : '—'} />
+        <Figure title="Conversion rate" value={summary ? `${(summary.conversion_rate * 100).toFixed(0)}%` : '—'} sub="won + completed" />
+        <Figure title="Open estimates" value={summary ? String(summary.open_estimates) : '—'} sub={summary ? money(summary.open_estimates_value) : undefined} />
+      </section>
 
-      <section className="card">
-        <div className="row between wrap">
-          <div>
-            <h2>Demo controls</h2>
-            <p className="muted small">
-              Leads are fictional. Simulate a new inquiry to watch the reply, qualification, assignment and alerts run.
-            </p>
+      {summary && (
+        <section className="grid-2">
+          <WeeklyChart data={summary.weekly} />
+          <div className="card">
+            <h2>Where leads come from</h2>
+            <ul className="source-list">
+              {Object.entries(summary.by_source)
+                .sort((a, b) => b[1] - a[1])
+                .map(([k, n]) => (
+                  <li key={k}>
+                    <span>{label(SOURCE_LABELS, k)}</span>
+                    <span className="meter">
+                      <span style={{ width: `${(n / Math.max(1, summary.total_leads)) * 100}%` }} />
+                    </span>
+                    <b>{n}</b>
+                  </li>
+                ))}
+            </ul>
           </div>
+        </section>
+      )}
+
+      <section className="grid-2">
+        <div className="card panel">
+          <span className="eyebrow">Automation</span>
+          <h2>Follow-ups &amp; campaigns</h2>
+          <p className="muted small">
+            Silent leads, open estimates and finished jobs get emails on a schedule. Seasonal campaigns go out gradually
+            to past customers who haven't opted out. Marketing emails are capped per hour, per day and per customer.
+          </p>
           <div className="row wrap">
-            <button disabled={busy} onClick={() => simulate({}, 'New lead')}>Simulate lead</button>
-            <button disabled={busy} onClick={() => simulate({ emergency: true }, 'Emergency lead')}>Simulate emergency</button>
-            <button disabled={busy} onClick={() => simulate({ no_email: true }, 'Phone lead')}>Simulate call (no email)</button>
-            <button disabled={busy} onClick={() => simulate({ returning_customer: true }, 'Returning customer')}>Simulate repeat customer</button>
-            <button className="primary" disabled={busy || !summary?.new_leads} onClick={processNew}>
-              Process {summary?.new_leads ?? 0} new lead{summary?.new_leads === 1 ? '' : 's'}
-            </button>
-          </div>
-        </div>
-      </section>
-
-      <section className="card">
-        <div className="row between wrap">
-          <div>
-            <h2>Follow-ups &amp; campaigns</h2>
-            <p className="muted small">
-              Silent leads, open estimates and finished jobs get emails on a schedule. Seasonal campaigns go out gradually
-              to past customers who haven't opted out. Marketing emails are capped per hour, per day and per customer.
-            </p>
-          </div>
-          <button disabled={busy} onClick={runFollowups}>Run follow-ups now</button>
-        </div>
-        <div className="row wrap">
-          {previews.map((p) => (
-            <button key={p.season} disabled={busy || p.already_started || p.eligible === 0} onClick={() => startCampaign(p.season)}>
-              {p.already_started ? `${p.name}: started` : `Start ${p.name} (${p.eligible} customers)`}
-            </button>
-          ))}
-        </div>
-        {campaigns.length > 0 && (
-          <ul className="plain small">
-            {campaigns.map((c) => (
-              <li key={c.id}>
-                <strong>{c.name}</strong>: {c.sent_count} sent
-                {c.status === 'running' ? `, ${c.remaining} still to go` : ', finished'}
-              </li>
+            <button disabled={busy} onClick={runFollowups}>Run follow-ups now</button>
+            {previews.map((p) => (
+              <button key={p.season} disabled={busy || p.already_started || p.eligible === 0} onClick={() => startCampaign(p.season)}>
+                {p.already_started ? `${p.name}: started` : `Start ${p.name} (${p.eligible} customers)`}
+              </button>
             ))}
-          </ul>
-        )}
-      </section>
-
-      {crm && (
-        <section className="card">
-          <div className="row between wrap">
-            <div>
-              <h2>CRM sync</h2>
-              {crm.connected ? (
-                <p className="muted small">
-                  {crm.provider === 'hubspot' ? 'HubSpot' : 'Mock CRM'}: {crm.synced} synced
-                  {crm.failed > 0 && <>, <strong className="error-text">{crm.failed} failed</strong> (retried automatically)</>}
-                  {crm.pending > 0 && <>, {crm.pending} waiting</>}.
-                </p>
-              ) : (
-                <p className="muted small">Not connected. Add HUBSPOT_PRIVATE_APP_TOKEN to backend/.env to sync leads to HubSpot.</p>
-              )}
-            </div>
+          </div>
+          {campaigns.length > 0 && (
+            <ul className="plain small" style={{ marginTop: '1rem' }}>
+              {campaigns.map((c) => (
+                <li key={c.id}>
+                  <strong>{c.name}</strong>: {c.sent_count} sent
+                  {c.status === 'running' ? `, ${c.remaining} still to go` : ', finished'}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+        {crm && (
+          <div className="card panel">
+            <span className="eyebrow">Integration</span>
+            <h2>CRM sync</h2>
+            {crm.connected ? (
+              <p className="muted small">
+                {crm.provider === 'hubspot' ? 'HubSpot' : 'Mock CRM'}: {crm.synced} synced
+                {crm.failed > 0 && <>, <strong className="error-text">{crm.failed} failed</strong> (retried automatically)</>}
+                {crm.pending > 0 && <>, {crm.pending} waiting</>}.
+              </p>
+            ) : (
+              <p className="muted small">Not connected. Add HUBSPOT_PRIVATE_APP_TOKEN to backend/.env to sync leads to HubSpot.</p>
+            )}
             {crm.connected && (
               <button disabled={busy || (crm.failed === 0 && crm.pending === 0)} onClick={syncCrm}>
                 Sync {crm.failed + crm.pending} to HubSpot now
               </button>
             )}
           </div>
-        </section>
-      )}
-
-      {summary && (
-        <>
-          <section className="stats">
-            <Stat title="Leads" value={String(summary.total_leads)} sub={`${summary.new_leads} waiting for the pipeline`} />
-            <Stat title="Booked appointments" value={String(summary.booked_appointments)} />
-            <Stat title="Conversion rate" value={`${(summary.conversion_rate * 100).toFixed(0)}%`} sub="won + completed" />
-            <Stat
-              title="Open estimates"
-              value={String(summary.open_estimates)}
-              sub={money(summary.open_estimates_value)}
-            />
-            <Stat
-              title="Emergencies"
-              value={String(summary.emergency_leads)}
-              sub={`${summary.unacknowledged_emergencies} unacknowledged`}
-              tone={summary.unacknowledged_emergencies ? 'danger' : undefined}
-            />
-            <Stat
-              title="Median first reply"
-              value={formatSeconds(summary.median_first_response_seconds)}
-              sub={`${summary.callback_list} on callback list`}
-            />
-          </section>
-
-          <section className="grid-2">
-            <WeeklyChart data={summary.weekly} />
-            <div className="card">
-              <h2>Where leads come from</h2>
-              <ul className="source-list">
-                {Object.entries(summary.by_source)
-                  .sort((a, b) => b[1] - a[1])
-                  .map(([k, n]) => (
-                    <li key={k}>
-                      <span>{label(SOURCE_LABELS, k)}</span>
-                      <span className="meter">
-                        <span style={{ width: `${(n / Math.max(1, summary.total_leads)) * 100}%` }} />
-                      </span>
-                      <b>{n}</b>
-                    </li>
-                  ))}
-              </ul>
-            </div>
-          </section>
-        </>
-      )}
+        )}
+      </section>
 
       <section className="card">
         <div className="row between wrap">
@@ -372,6 +346,6 @@ export default function Dashboard() {
           </div>
         )}
       </section>
-    </>
+    </Page>
   )
 }

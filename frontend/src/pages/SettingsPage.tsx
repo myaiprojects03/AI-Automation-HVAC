@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { api } from '../api'
+import { Page } from '../components'
 import { WEEKDAYS, hourLabel } from '../format'
 import type { AppSettings, BusinessHours, OnCall, ReplyTemplate } from '../types'
 
@@ -150,8 +151,7 @@ export default function SettingsPage() {
   }
 
   return (
-    <>
-      <h1>Settings</h1>
+    <Page eyebrow="Office" title="Settings" intro="Business hours, who is on call, and the wording of the first email a customer gets.">
       {error && <div className="error" role="alert">{error}</div>}
       {notice && <div className="notice" role="status">{notice}</div>}
       {settings && !settings.can_edit && (
@@ -165,6 +165,6 @@ export default function SettingsPage() {
           <ReplyCard key={`r${version}`} s={settings} save={save} />
         </>
       )}
-    </>
+    </Page>
   )
 }

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../api'
+import { Page } from '../components'
 import { SERVICE_LABELS, STAGE_LABELS, dateTime, label, money, timeAgo } from '../format'
 import type { Board, BoardCard } from '../types'
 
@@ -29,15 +30,12 @@ export default function PipelinePage() {
   }, [])
 
   return (
-    <>
-      <div className="row between">
-        <h1>Pipeline</h1>
-        <button onClick={load}>Refresh</button>
-      </div>
-      <p className="muted small">
-        Every lead by stage. Cards move on their own when the booking page, the Estimate sent and Job completed buttons,
-        or the pipeline change a lead's status. Open a card to act on it.
-      </p>
+    <Page
+      eyebrow="Sales"
+      title="Pipeline"
+      intro="Every lead by stage. Cards move on their own when the booking page, the job buttons or the pipeline change a lead's status. Open a card to act on it."
+      actions={<button onClick={load}>Refresh</button>}
+    >
       {error && <div className="error" role="alert">{error}</div>}
       {!board && !error && <p className="muted">Loading…</p>}
       {board && (
@@ -62,6 +60,6 @@ export default function PipelinePage() {
           ))}
         </div>
       )}
-    </>
+    </Page>
   )
 }

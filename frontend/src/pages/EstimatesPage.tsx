@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../api'
+import { Page } from '../components'
 import { SERVICE_LABELS, dateTime, formatPhone, label, money } from '../format'
 import type { EstimateList } from '../types'
 
@@ -28,19 +29,18 @@ export default function EstimatesPage() {
   }
 
   return (
-    <>
-      <div className="row between wrap">
-        <h1>Open estimates</h1>
-        {data && (
+    <Page
+      eyebrow="Sales"
+      title="Open estimates"
+      intro="Oldest first. The automation emails each customer after 3, 7 and 14 days, and stops when they reply or opt out. When it runs out of steps, the next move is a phone call."
+      actions={
+        data && (
           <span className="muted">
             {data.items.length} open · <b>{money(data.total_value)}</b> waiting for an answer
           </span>
-        )}
-      </div>
-      <p className="muted small">
-        Oldest first. The automation emails each customer after 3, 7 and 14 days, and stops when they reply or opt out. When
-        it runs out of steps, the next move is a phone call.
-      </p>
+        )
+      }
+    >
       {error && <div className="error" role="alert">{error}</div>}
       <section className="card">
         <div className="table-wrap">
@@ -87,6 +87,6 @@ export default function EstimatesPage() {
           </table>
         </div>
       </section>
-    </>
+    </Page>
   )
 }

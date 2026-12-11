@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../api'
+import { Page } from '../components'
 import { dateTime, emailKind, timeAgo } from '../format'
 import type { ErrorReport } from '../types'
 
@@ -30,18 +31,15 @@ export default function ErrorsPage() {
   }
 
   return (
-    <>
-      <div className="row between">
-        <h1>Error monitor</h1>
-        <button onClick={load}>Refresh</button>
-      </div>
-      <p className="muted small">
-        Things that did not go through and still need attention. Most are retried automatically; the buttons below try again
-        right now. An item disappears once it has been sent or fixed.
-      </p>
+    <Page
+      eyebrow="Operations"
+      title="Error monitor"
+      intro="Things that did not go through and still need attention. Most are retried automatically; the buttons below try again right now. An item disappears once it has been sent or fixed."
+      actions={<button onClick={load}>Refresh</button>}
+    >
       {error && <div className="error" role="alert">{error}</div>}
       {notice && <div className="notice" role="status">{notice}</div>}
-      {report && report.total === 0 && <div className="card center pad"><strong>All clear.</strong> <span className="muted">Nothing needs attention.</span></div>}
+      {report && report.total === 0 && <div className="card center pad grid-bg"><strong>All clear.</strong> <span className="muted">Nothing needs attention.</span></div>}
 
       {report && report.emails.length > 0 && (
         <section className="card">
@@ -55,7 +53,7 @@ export default function ErrorsPage() {
                     <td title={dateTime(e.created_at)}>{timeAgo(e.created_at)}</td>
                     <td><Link to={`/leads/${e.lead_id}`}>{e.customer}</Link><div className="muted small">{e.to_email}</div></td>
                     <td>{emailKind(e.kind)}{e.auto_retry && <div className="muted small">Also retried automatically</div>}</td>
-                    <td className="small error-text">{e.error ?? 'Unknown error'}</td>
+                    <td className="small error-text"><div className="clamp" title={e.error ?? undefined}>{e.error ?? 'Unknown error'}</div></td>
                     <td className="num">
                       <button disabled={busy === `e${e.id}`} onClick={() => retry(`e${e.id}`, async () => (await api.retryEmail(e.id)).message)}>Retry</button>
                     </td>
@@ -81,7 +79,7 @@ export default function ErrorsPage() {
                       <Link to={`/leads/${c.lead_id}`}>{c.customer}</Link>
                       <div className="muted small">{c.gave_up ? 'Gave up retrying: needs a fix first' : `Attempt ${c.attempts}, retrying automatically`}</div>
                     </td>
-                    <td className="small error-text">{c.error ?? 'Unknown error'}</td>
+                    <td className="small error-text"><div className="clamp" title={c.error ?? undefined}>{c.error ?? 'Unknown error'}</div></td>
                     <td className="num">
                       <button disabled={busy === `c${c.lead_id}`} onClick={() => retry(`c${c.lead_id}`, async () => {
                         const l = await api.syncLeadToCrm(c.lead_id)
@@ -105,7 +103,7 @@ export default function ErrorsPage() {
               <li key={s.lead_id} className="row between">
                 <span>
                   <Link to={`/leads/${s.lead_id}`}>{s.customer}</Link> <span className="muted small">received {timeAgo(s.created_at)}</span>
-                  {s.error && <div className="small error-text">{s.error}</div>}
+                  {s.error && <div className="small error-text clamp" title={s.error}>{s.error}</div>}
                 </span>
                 <button disabled={busy === `s${s.lead_id}`} onClick={() => retry(`s${s.lead_id}`, async () => (await api.retryStuckLead(s.lead_id)).message)}>Run pipeline</button>
               </li>
@@ -113,6 +111,6 @@ export default function ErrorsPage() {
           </ul>
         </section>
       )}
-    </>
+    </Page>
   )
 }

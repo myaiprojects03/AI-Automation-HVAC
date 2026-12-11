@@ -6,6 +6,62 @@ import type { EmergencyRow } from './types'
 
 const POLL_MS = 15000
 
+export function Brand({ to }: { to?: string }) {
+  const inner = (
+    <>
+      <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M1 20 9 7l5 8 3-4.5 6 9.5z" fill="currentColor" />
+        <circle cx="19" cy="5" r="2.5" fill="#ee6a27" />
+      </svg>
+      Summit Ridge
+    </>
+  )
+  return to ? <Link to={to} className="brand">{inner}</Link> : <span className="brand">{inner}</span>
+}
+
+/** The header every dashboard page starts with, followed by the page content.
+ *  `hero` gives the dark fluted-glass version. */
+export function Page({ eyebrow, title, intro, actions, hero, children }: {
+  eyebrow: React.ReactNode
+  title: React.ReactNode
+  intro?: React.ReactNode
+  actions?: React.ReactNode
+  hero?: boolean
+  children?: React.ReactNode
+}) {
+  return (
+    <>
+      <section className={`page-head ${hero ? 'glass on-dark' : ''}`}>
+        <div className="wrap-page">
+          <div className="lede">
+            <span className="eyebrow">{eyebrow}</span>
+            <h1>{title}</h1>
+            {intro && <p className="intro">{intro}</p>}
+          </div>
+          {actions && <div className="actions">{actions}</div>}
+        </div>
+      </section>
+      <div className="wrap-page page-body">{children}</div>
+    </>
+  )
+}
+
+/** Shell for the public pages a customer opens from an email. */
+export function PublicPage({ title, intro, children }: { title: React.ReactNode; intro?: React.ReactNode; children?: React.ReactNode }) {
+  return (
+    <main>
+      <header className="glass public-head">
+        <div className="book-wrap">
+          <Brand />
+          <h1>{title}</h1>
+          {intro && <p className="intro">{intro}</p>}
+        </div>
+      </header>
+      <div className="book-wrap book-body">{children}</div>
+    </main>
+  )
+}
+
 /** Polls `load` every 15 seconds (and once right away). Returns the latest value and a refresh function. */
 export function usePolled<T>(load: () => Promise<T>): [T | null, () => void] {
   const [value, setValue] = useState<T | null>(null)
@@ -40,6 +96,7 @@ export function EmergencyBanner() {
 
   return (
     <div className="emergency-banner" role="alert">
+      <div className="wrap-page">
       {rows.map((r) => (
         <div className="row" key={r.lead_id}>
           <strong>EMERGENCY</strong>
@@ -48,10 +105,11 @@ export function EmergencyBanner() {
             {r.city ? `, ${r.city}` : ''} · {label(SERVICE_LABELS, r.service_type)} · received {timeAgo(r.created_at)}
             {r.escalated_at ? ' · manager alerted' : ''}
           </span>
-          <button className="primary" onClick={() => acknowledge(r.lead_id)}>Acknowledge</button>
+          <button onClick={() => acknowledge(r.lead_id)}>Acknowledge</button>
         </div>
       ))}
-      {error && <span className="error-text small">{error}</span>}
+      {error && <span className="small">{error}</span>}
+      </div>
     </div>
   )
 }

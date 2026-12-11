@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth'
+import { Brand } from '../components'
 
 export default function AuthPage({ mode }: { mode: 'login' | 'signup' }) {
   const { user, login, signup } = useAuth()
@@ -33,9 +34,25 @@ export default function AuthPage({ mode }: { mode: 'login' | 'signup' }) {
 
   return (
     <main className="auth-wrap">
-      <form className="card auth-card" onSubmit={onSubmit}>
-        <h1>Summit Ridge Heating &amp; Cooling</h1>
-        <p className="muted">{isSignup ? 'Create your dashboard account' : 'Sign in to the lead dashboard'}</p>
+      <section className="auth-hero glass">
+        <Brand />
+        <div>
+          <span className="eyebrow">Lead automation for home services</span>
+          <h2>Every inquiry answered in seconds.</h2>
+          <p className="intro">
+            Replies, qualification, booking, CRM and follow-ups for your service business, in one place.
+          </p>
+        </div>
+        <div className="auth-points">
+          <div><b>24/7</b>Instant replies, day or night</div>
+          <div><b>5 min</b>Before an unanswered emergency escalates</div>        </div>
+      </section>
+      <section className="auth-side">
+      <form className="auth-form" onSubmit={onSubmit}>
+        <div>
+          <span className="eyebrow">{isSignup ? 'Get started' : 'Welcome back'}</span>
+          <h1>{isSignup ? 'Create your account' : 'Sign in'}</h1>
+        </div>
 
         {isSignup && (
           <label>
@@ -75,6 +92,7 @@ export default function AuthPage({ mode }: { mode: 'login' | 'signup' }) {
         </p>
         <p className="muted small demo-note">Portfolio demo: all leads and customers are fictional.</p>
       </form>
+      </section>
     </main>
   )
 }

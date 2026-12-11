@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { ApiError, api } from '../api'
+import { PublicPage } from '../components'
 import type { UnsubscribeInfo } from '../types'
 
 // Public page: no login. The token in the emailed link identifies the customer.
@@ -31,24 +32,15 @@ export default function UnsubscribePage() {
   }
 
   if (invalid) {
-    return (
-      <main className="book-wrap">
-        <div className="card">
-          <h1>Link not found</h1>
-          <p className="muted">This unsubscribe link isn't valid. Please use the link from the email.</p>
-        </div>
-      </main>
-    )
+    return <PublicPage title="Link not found" intro="This unsubscribe link isn't valid. Please use the link from the email." />
   }
-  if (!info) return <main className="book-wrap"><p className="muted">{error ?? 'Loading…'}</p></main>
+  if (!info) return <PublicPage title="Email preferences" intro={error ?? 'Loading…'} />
 
   return (
-    <main className="book-wrap">
-      <p className="muted small">{info.company_name}</p>
+    <PublicPage title={info.unsubscribed ? "You're unsubscribed" : 'Unsubscribe from our emails?'} intro={info.company_name}>
       <div className="card">
         {info.unsubscribed ? (
           <>
-            <h1>You're unsubscribed</h1>
             <p className="muted">
               Hi {info.first_name}, you won't get follow-ups, offers or review requests from us any more. You will still get
               emails about appointments you book with us.
@@ -57,7 +49,6 @@ export default function UnsubscribePage() {
           </>
         ) : (
           <>
-            <h1>Unsubscribe from our emails?</h1>
             <p className="muted">
               Hi {info.first_name}, this stops follow-ups, seasonal offers and review requests. Emails about appointments
               you book with us will still reach you.
@@ -67,6 +58,6 @@ export default function UnsubscribePage() {
         )}
         {error && <p className="error">{error}</p>}
       </div>
-    </main>
+    </PublicPage>
   )
 }

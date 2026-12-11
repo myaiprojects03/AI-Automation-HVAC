@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { ApiError, api } from '../api'
+import { PublicPage } from '../components'
 import { dayLabel, slotDateTime, slotTime } from '../format'
 import type { BookingInfo, SlotsResponse } from '../types'
 
@@ -70,25 +71,19 @@ export default function BookingPage() {
 
   if (invalid) {
     return (
-      <main className="book-wrap">
-        <div className="card">
-          <h1>Link not found</h1>
-          <p className="muted">This booking link isn't valid. Please use the link from your email.</p>
-        </div>
-      </main>
+      <PublicPage title="Link not found" intro="This booking link isn't valid. Please use the link from your email." />
     )
   }
-  if (!info || !slots) return <main className="book-wrap"><p className="muted">{error ?? 'Loading…'}</p></main>
+  if (!info || !slots) return <PublicPage title="Book a visit" intro={error ?? 'Loading…'} />
 
   const tz = info.timezone
   const times = slots.days.find((d) => d.date === day)?.slots ?? []
 
   return (
-    <main className="book-wrap">
-      <p className="muted small">{info.company_name}</p>
-      <h1>Hi {info.first_name}, let's find a time</h1>
-      <p className="muted">Pick a {info.slot_minutes}-minute visit window. Times are in {tz.replace('_', ' ')} time.</p>
-
+    <PublicPage
+      title={<>Hi {info.first_name}, let's find a time</>}
+      intro={`Pick a ${info.slot_minutes}-minute visit window with ${info.company_name}. Times are in ${tz.replace('_', ' ')} time.`}
+    >
       {error && <div className="error" role="alert">{error}</div>}
 
       {done && (
@@ -145,6 +140,6 @@ export default function BookingPage() {
           )}
         </div>
       )}
-    </main>
+    </PublicPage>
   )
 }

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../api'
+import { Page } from '../components'
 import { SERVICE_LABELS, URGENCY_LABELS, formatPhone, label, timeAgo } from '../format'
 import type { CallbackRow } from '../types'
 
@@ -28,15 +29,12 @@ export default function CallbacksPage() {
   }
 
   return (
-    <>
-      <div className="row between">
-        <h1>Callback list</h1>
-        {rows && <span className="muted">{rows.length} waiting</span>}
-      </div>
-      <p className="muted small">
-        These people left a phone number but no email, so there was nobody to send the instant reply to. Call them, then press
-        “I called them”. Emergencies are at the top.
-      </p>
+    <Page
+      eyebrow="Follow through"
+      title="Callback list"
+      intro="These people left a phone number but no email, so there was nobody to send the instant reply to. Call them, then press “I called them”. Emergencies are at the top."
+      actions={rows && <span className="muted">{rows.length} waiting</span>}
+    >
       {error && <div className="error" role="alert">{error}</div>}
       <section className="card">
         <div className="table-wrap">
@@ -78,6 +76,6 @@ export default function CallbacksPage() {
           </table>
         </div>
       </section>
-    </>
+    </Page>
   )
 }

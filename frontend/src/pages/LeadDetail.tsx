@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { api } from '../api'
+import { Page } from '../components'
 import {
   SERVICE_LABELS,
   SOURCE_LABELS,
   STATUS_LABELS,
   URGENCY_LABELS,
   dateTime,
+  emailKind,
   formatPhone,
   label,
   money,
@@ -79,20 +81,22 @@ export default function LeadDetail() {
     }
   }, [id])
 
-  if (error) return <div className="error" role="alert">{error}</div>
-  if (!lead) return <p className="muted">Loading…</p>
+  if (error) return <div className="wrap-page page-body"><div className="error" role="alert">{error}</div></div>
+  if (!lead) return <div className="wrap-page page-body"><p className="muted">Loading…</p></div>
 
   const c = lead.contact
   return (
-    <>
-      <p><Link to="/">← Back to dashboard</Link></p>
-      <div className="row between wrap">
-        <h1>{c.full_name}</h1>
-        <div className="row">
+    <Page
+      eyebrow={`${label(SOURCE_LABELS, lead.source)} · received ${dateTime(lead.created_at)}`}
+      title={c.full_name}
+      actions={
+        <>
           {lead.is_emergency && <span className="pill urgency-emergency">Emergency</span>}
           <span className={`pill status-${lead.status}`}>{label(STATUS_LABELS, lead.status)}</span>
-        </div>
-      </div>
+        </>
+      }
+    >
+      <Link to="/" className="back">← Back to dashboard</Link>
 
       {lead.is_emergency && (
         <section className={`card alert ${lead.acknowledged_at ? 'ok' : 'danger'}`}>
@@ -150,7 +154,7 @@ export default function LeadDetail() {
             {lead.emails.map((e) => (
               <details key={e.id}>
                 <summary>
-                  <span className="pill">{e.kind.replace('_', ' ')}</span> {e.subject}
+                  <span className="pill">{emailKind(e.kind)}</span> {e.subject}
                   <span className="muted small"> · to {e.to_email} · {e.status} {dateTime(e.sent_at ?? e.created_at)}</span>
                 </summary>
                 <pre>{e.body_text}</pre>
@@ -282,6 +286,6 @@ export default function LeadDetail() {
           )}
         </div>
       </section>
-    </>
+    </Page>
   )
 }

@@ -1,6 +1,6 @@
-import { BrowserRouter, Link, Navigate, NavLink, Outlet, Route, Routes } from 'react-router-dom'
+import { BrowserRouter, Navigate, NavLink, Outlet, Route, Routes } from 'react-router-dom'
 import { AuthProvider, useAuth } from './auth'
-import { EmergencyBanner, NavCounts } from './components'
+import { Brand, EmergencyBanner, NavCounts } from './components'
 import AuthPage from './pages/AuthPage'
 import BookingPage from './pages/BookingPage'
 import CallbacksPage from './pages/CallbacksPage'
@@ -18,9 +18,10 @@ function Layout() {
   if (!user) return <Navigate to="/login" replace />
   return (
     <>
-      <header className="topbar">
+      <header className="topbar on-dark">
+        <div className="wrap-page">
         <div className="topbar-left">
-          <Link to="/" className="brand">Summit Ridge Heating &amp; Cooling</Link>
+          <Brand to="/" />
           <nav className="nav" aria-label="Main">
             <NavLink to="/" end>Dashboard</NavLink>
             <NavLink to="/pipeline">Pipeline</NavLink>
@@ -37,12 +38,13 @@ function Layout() {
           </nav>
         </div>
         <div className="row">
-          <span className="muted small">{user.full_name}</span>
+          <span className="who">{user.full_name}</span>
           <button onClick={logout}>Sign out</button>
+        </div>
         </div>
       </header>
       <EmergencyBanner />
-      <main className="container">
+      <main>
         <Outlet />
       </main>
     </>
