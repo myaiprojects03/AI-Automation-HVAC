@@ -15,7 +15,7 @@ Legend: `[x]` done · `[~]` written but not verified · `[ ]` to do
 | 3 | Booking (Google Calendar, confirmations, reminders) | Done |
 | 4 | CRM sync (HubSpot Free) | Done |
 | 5 | Follow-ups and campaigns | Done |
-| 6 | Dashboard completion | Not started |
+| 6 | Dashboard completion | Done |
 | 7 | Hardening and handover | Not started |
 | 8 | Going live and deployment | Not started |
 

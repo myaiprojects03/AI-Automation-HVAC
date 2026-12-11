@@ -1,6 +1,7 @@
 # HVAC Lead Automation (portfolio project)
 
-A lead capture and CRM automation system for a fictional HVAC company, **Summit Ridge Heating & Cooling**.
+A lead follow-up and CRM automation system for a fictional HVAC company, **Summit Ridge Heating & Cooling**.
+It starts once a lead is in the system: capturing leads from web forms, ads, email or voicemail is out of scope.
 This is a portfolio build: **all customers, leads, phone numbers and emails are fictional** (Western names from Faker,
 `example.*` email domains, and `555-01xx` phone numbers). No SMS or voice; everything goes by email.
 
